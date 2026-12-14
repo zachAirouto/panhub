@@ -120,7 +120,9 @@ describe("插件注册", () => {
 
     const plugin = new OwnIndexPlugin();
     if (OWN_INDEX.length === 0) return;
-    const res = await plugin.search("线性代数");
+    // 注册测试关注返回结构，使用当前索引中存在的词。
+    const first = OWN_INDEX[0]!;
+    const res = await plugin.search(first.tags?.[0] || first.title.slice(0, 4));
     expect(res.length).toBeGreaterThan(0);
     for (const r of res) {
       // merge 层依赖这几个字段：title 用于展示、links[] 用于分组、datetime 用于排序

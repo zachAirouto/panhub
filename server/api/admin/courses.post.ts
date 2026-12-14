@@ -8,6 +8,7 @@ import {
   type CourseRecord,
 } from "../../utils/adminCourses";
 import { tokenMatches } from "../../utils/adminResources";
+import { mirrorCourses } from "../../utils/courseMirror";
 
 /**
  * POST /api/admin/courses
@@ -167,6 +168,10 @@ export default defineEventHandler(async (event) => {
 
   // 回写后再读一次，保证返回给后台的是磁盘上的真实状态
   const latest = await readCourses();
+
+  // 镜像到备用站（未配置 MIRROR_COURSES_URL 时是空操作，失败也不影响主站）
+  await mirrorCourses({ items: latest.items, categories: latest.categories }, event);
+
   return {
     code: 0,
     message: "success",

@@ -25,7 +25,7 @@
       <header class="bar">
         <div class="bar-left">
           <strong class="bar-title">课程后台</strong>
-          <span class="chip">{{ items.length }} 条</span>
+          <span class="chip">{{ onlineCount }} / {{ items.length }} 条</span>
           <span class="chip" :class="dirty ? 'chip-warn' : 'chip-ok'">
             {{ dirty ? "有未保存修改" : "已同步" }}
           </span>
@@ -33,7 +33,8 @@
         <div class="bar-right">
           <input v-model="q" class="input search" placeholder="搜索标题 / 分类" />
           <button class="btn" :disabled="busy" @click="reload">重新加载</button>
-          <button class="btn" @click="openCreate">＋ 新增</button>
+          <button class="btn accent" @click="openBatch">批量粘贴导入</button>
+          <button class="btn" @click="openCreate()">＋ 新增</button>
           <button class="btn primary" :disabled="!dirty || busy" @click="saveAll">
             {{ busy ? "保存中…" : "保存全部" }}
           </button>
@@ -78,6 +79,9 @@
               >
                 ↓
               </button>
+              <button class="link add" title="往这个频道加一条资源" @click="openCreate(c.name)">
+                ＋资源
+              </button>
               <button class="link" @click="toggleCategory(c)">
                 {{ c.enabled ? "关闭" : "开启" }}
               </button>
@@ -97,6 +101,28 @@
         </div>
       </section>
 
+      <!-- 列表筛选 -->
+      <div class="list-bar">
+        <div class="pills">
+          <button class="pill" :class="{ on: filterCat === '' }" @click="filterCat = ''">
+            全部<span class="n">{{ items.length }}</span>
+          </button>
+          <button
+            v-for="c in categories"
+            :key="c.id"
+            class="pill"
+            :class="{ on: filterCat === c.name, dim: !c.enabled }"
+            @click="filterCat = c.name"
+          >
+            {{ c.name }}<span class="n">{{ catCount(c.name) }}</span>
+          </button>
+        </div>
+        <label class="switch" :class="{ on: showDisabled }">
+          <input v-model="showDisabled" type="checkbox" />
+          显示已下架<template v-if="offlineCount">（{{ offlineCount }}）</template>
+        </label>
+      </div>
+
       <!-- 表格 -->
       <div class="table-wrap">
         <table class="table">
@@ -114,9 +140,13 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(it, idx) in filtered" :key="it.id">
+            <tr
+              v-for="(it, idx) in filtered"
+              :key="it.id"
+              :class="{ 'row-off': Number(it.status) !== 1 }"
+            >
               <td>
-                <img v-if="it.coverUrl" class="swatch-img" :src="it.coverUrl" alt="" />
+                <img v-if="it.coverUrl" class="swatch-img" :src="coverPreview(it.coverUrl)" alt="" />
                 <span v-else class="swatch" :style="gradientCss(it.cover)">{{ it.title.slice(0, 1) }}</span>
               </td>
               <td>
@@ -149,7 +179,7 @@
                 </span>
               </td>
               <td class="ops">
-                <button class="link" @click="openEdit(it, idx)">编辑</button>
+                <button class="link" @click="openEdit(it)">编辑</button>
                 <button class="link" @click="toggleStatus(it)">
                   {{ it.status === 1 ? "下架" : "上架" }}
                 </button>
@@ -157,7 +187,9 @@
               </td>
             </tr>
             <tr v-if="!filtered.length">
-              <td colspan="9" class="empty">没有匹配的课程</td>
+              <td colspan="9" class="empty">
+                当前条件下没有资源{{ offlineCount && !showDisabled ? `（还有 ${offlineCount} 条已下架被隐藏）` : "" }}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -168,6 +200,98 @@
         <span v-if="savedAt">上次保存：{{ savedAt }}</span>
       </footer>
     </template>
+
+    <!-- 批量粘贴导入 -->
+    <div v-if="batchOpen" class="modal-mask" @click.self="closeBatch">
+      <div class="modal wide">
+        <h2 class="modal-title">批量粘贴导入</h2>
+
+        <div class="batch-hint">
+          一行一条，直接把手里的清单原样粘进来，下面这几种写法都能认：
+          <code>标题 https://pan.quark.cn/s/xxxx 提取码 5i28</code>
+          <code>标题 | https://pan.baidu.com/s/xxxx | 5i28</code>
+          <code>https://pan.quark.cn/s/xxxx（标题）</code>
+        </div>
+
+        <textarea
+          v-model="batchText"
+          class="input textarea batch-area"
+          rows="8"
+          placeholder="在这里粘贴，一行一条…"
+          @input="parseBatch"
+        ></textarea>
+
+        <div class="batch-bar">
+          <span class="field-hint">
+            共识别 {{ batchRows.length }} 行，其中 {{ batchValidCount }} 条带链接、{{ batchCheckedCount }} 条将被导入
+          </span>
+          <div class="batch-bar-ops">
+            <button class="link" @click="selectAllBatch(true)">全选</button>
+            <button class="link" @click="selectAllBatch(false)">全不选</button>
+            <button class="link" @click="parseBatch">重新识别</button>
+          </div>
+        </div>
+
+        <div v-if="batchRows.length" class="batch-list">
+          <div
+            v-for="(r, i) in batchRows"
+            :key="r.key"
+            class="batch-row"
+            :class="{ bad: !r.url, suspect: r.url && r.suspect }"
+          >
+            <input v-model="r.keep" type="checkbox" :disabled="!r.url" />
+            <span class="batch-idx">{{ i + 1 }}</span>
+            <input v-model="r.title" class="input batch-title" placeholder="标题" />
+            <span class="batch-disk">{{ r.url ? netdiskText(r.netdiskType) : "无链接" }}</span>
+            <input
+              v-model="r.code"
+              class="input batch-code"
+              placeholder="提取码"
+              maxlength="20"
+            />
+            <button class="link danger" @click="batchRows.splice(i, 1)">删除</button>
+          </div>
+        </div>
+        <div v-else class="batch-empty">粘进去内容后这里会出现识别结果，可以逐条改标题、改提取码</div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>导入到频道</span>
+            <select v-model="batchCategory" class="input">
+              <option v-for="c in categories" :key="c.id" :value="c.name">
+                {{ c.icon }} {{ c.name }}{{ c.enabled ? "" : "（已关闭）" }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span>解锁方式</span>
+            <select v-model="batchUnlock" class="input">
+              <option v-for="o in UNLOCK_OPTIONS" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span>正文</span>
+            <select v-model="batchContentMode" class="input">
+              <option value="empty">先留空，稍后补</option>
+              <option value="plain">用标题当一句话简介</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn ghost" @click="closeBatch">取消</button>
+          <button
+            class="btn primary"
+            :disabled="busy || !batchCheckedCount"
+            @click="applyBatch"
+          >
+            {{ busy ? "保存中…" : `导入 ${batchCheckedCount} 条并保存` }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- 编辑弹窗 -->
     <div v-if="editing" class="modal-mask" @click.self="editing = null">
@@ -202,10 +326,61 @@
           </label>
         </div>
 
-        <label class="field">
-          <span>封面图地址（留空则用上面的渐变配色）</span>
-          <input v-model="form.coverUrl" class="input" placeholder="https://… 建议 3:4 竖图" />
-        </label>
+        <div class="field">
+          <span>封面图（留空则用上面的渐变配色）</span>
+          <div class="cover-pick">
+            <div
+              class="cover-drop"
+              :class="{ on: form.coverUrl, busy: uploading }"
+              @click="pickCover"
+              @dragover.prevent
+              @drop.prevent="onCoverDrop"
+            >
+              <img
+                v-if="form.coverUrl && !uploading"
+                :src="coverPreview(form.coverUrl)"
+                class="cover-thumb"
+                alt=""
+              />
+              <div v-else class="cover-tip">
+                <b>{{ uploading ? "上传中…" : "点击选择图片" }}</b>
+                <i>也可以把图拖进来，或直接 Ctrl+V 粘贴 · 建议 3:4 竖图，单张 ≤5MB</i>
+              </div>
+            </div>
+            <div class="cover-ops">
+              <button class="btn" type="button" @click.stop="pickCover">
+                {{ form.coverUrl ? "换一张" : "上传图片" }}
+              </button>
+              <button
+                v-if="form.coverUrl"
+                class="btn ghost"
+                type="button"
+                @click.stop="form.coverUrl = ''"
+              >
+                清除
+              </button>
+              <span class="cover-hint">
+                上传后地址自动填好，存的是 <code>/uploads/…</code>，换域名也不用改
+              </span>
+            </div>
+          </div>
+          <input
+            v-model="form.coverUrl"
+            class="input cover-url"
+            placeholder="也可以直接贴外链图片地址 https://…"
+          />
+          <div class="field-hint">
+            外链建议用 https 图床；本站上传的图小程序端要能访问，需在微信后台把域名加到
+            downloadFile 合法域名。
+          </div>
+        </div>
+        <input
+          ref="coverInput"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif"
+          class="cover-file"
+          @change="onCoverFile"
+        />
 
         <div class="field-row">
           <label class="field">
@@ -222,7 +397,12 @@
 
         <label class="field">
           <span>网盘链接 <i>*</i></span>
-          <input v-model="form.netdiskUrl" class="input" placeholder="https://pan.quark.cn/s/xxxx" />
+          <input
+            v-model="form.netdiskUrl"
+            class="input"
+            placeholder="https://pan.quark.cn/s/xxxx"
+            @blur="autoDetectPlatform"
+          />
         </label>
 
         <label class="field">
@@ -275,7 +455,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 
 useHead({
   title: "课程后台",
@@ -314,12 +494,14 @@ interface Category {
   sort: number;
 }
 
-/** 解锁方式：与小程序端 UNLOCK_TABS 保持一致 */
+/**
+ * 解锁方式：与小程序端 UNLOCK_TABS 保持一致。
+ * 历史数据里可能还留着 share / vip，列表里会兜底显示成「看广告解锁」「限时免费」，
+ * 但新建/编辑时不再提供这两个选项（不做付费墙、不做分享诱导）。
+ */
 const UNLOCK_OPTIONS: { value: UnlockType; label: string }[] = [
   { value: "free", label: "限时免费" },
-  { value: "ad", label: "解锁有奖" },
-  { value: "share", label: "分享有奖" },
-  { value: "vip", label: "VIP专享" },
+  { value: "ad", label: "看广告解锁" },
 ];
 
 const NETDISK_OPTIONS = [
@@ -373,6 +555,88 @@ const newCategory = ref("");
 const catSnapshot = ref<Record<string, string>>({});
 
 const editing = ref<CourseItem | null>(null);
+
+/* ---------- 封面上传 ---------- */
+const coverInput = ref<HTMLInputElement | null>(null);
+const uploading = ref(false);
+
+/** 相对路径 → 当前后台域名下的可预览地址；外链原样返回 */
+function coverPreview(url: string): string {
+  const u = String(url || "").trim();
+  if (!u) return "";
+  if (/^https?:\/\//i.test(u)) return u;
+  if (u.startsWith("/") && typeof window !== "undefined") return window.location.origin + u;
+  return u;
+}
+
+function pickCover() {
+  coverInput.value?.click();
+}
+
+function onCoverFile(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (file) uploadCover(file);
+}
+
+function onCoverDrop(e: DragEvent) {
+  const file = e.dataTransfer?.files && e.dataTransfer.files[0];
+  if (file) uploadCover(file);
+}
+
+async function uploadCover(file: File) {
+  if (!file) return;
+  if (!/^image\//i.test(file.type) && !/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name)) {
+    alert("只支持 jpg / png / webp / gif 这几种图片");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    alert("图片太大了，单张最多 5MB，先压缩一下再传");
+    return;
+  }
+
+  uploading.value = true;
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/admin/upload", {
+      method: "POST",
+      headers: authHeaders(),
+      body: fd,
+    });
+    const data: any = await res.json().catch(() => null);
+    if (!res.ok || !data || data.code !== 0) {
+      alert(data?.message || "上传失败，稍后再试");
+      return;
+    }
+    // 存相对路径：小程序按当前接口域名拼，以后换域名/换机器都不用改数据
+    form.coverUrl = data.data.path;
+    dirty.value = true;
+  } catch {
+    alert("上传失败，检查一下网络");
+  } finally {
+    uploading.value = false;
+  }
+}
+
+/** 弹窗打开时支持 Ctrl+V 直接粘截图进来 */
+function onPasteImage(e: ClipboardEvent) {
+  if (!editing.value) return;
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (let i = 0; i < items.length; i += 1) {
+    if (items[i].type && items[i].type.indexOf("image") === 0) {
+      const file = items[i].getAsFile();
+      if (file) {
+        e.preventDefault();
+        uploadCover(file);
+        return;
+      }
+    }
+  }
+}
+
 const form = reactive({
   idx: -1,
   id: "",
@@ -392,13 +656,28 @@ const form = reactive({
   status: 1,
 });
 
+/** 频道筛选：空串表示全部频道 */
+const filterCat = ref("");
+/** 默认隐藏已下架（status !== 1），勾选后显示 */
+const showDisabled = ref(false);
+
 const filtered = computed(() => {
   const kw = q.value.trim().toLowerCase();
-  if (!kw) return items.value;
-  return items.value.filter((x) =>
-    `${x.title} ${x.category} ${x.tags.join(" ")}`.toLowerCase().includes(kw)
-  );
+  return items.value.filter((x) => {
+    if (!showDisabled.value && Number(x.status) !== 1) return false;
+    if (filterCat.value && x.category !== filterCat.value) return false;
+    if (!kw) return true;
+    return `${x.title} ${x.category} ${x.tags.join(" ")}`.toLowerCase().includes(kw);
+  });
 });
+
+/** 每个频道下的资源数（含已下架，用于筛选条上的计数） */
+function catCount(name: string): number {
+  return items.value.filter((x) => x.category === name).length;
+}
+
+const onlineCount = computed(() => items.value.filter((x) => Number(x.status) === 1).length);
+const offlineCount = computed(() => items.value.length - onlineCount.value);
 
 function authHeaders() {
   return { "x-admin-token": token.value };
@@ -592,15 +871,213 @@ const firstCategoryName = computed(
     (categories.value.find((c) => c.enabled) || categories.value[0])?.name || "副业变现"
 );
 
-function openCreate() {
+/* ================= 批量粘贴导入 ================= */
+
+interface BatchRow {
+  key: string;
+  keep: boolean;
+  title: string;
+  url: string;
+  code: string;
+  netdiskType: string;
+  /** 标题洗完为空（整行只是网盘分享文案）→ 标黄、默认不导入 */
+  suspect: boolean;
+}
+
+const batchOpen = ref(false);
+const batchText = ref("");
+const batchRows = ref<BatchRow[]>([]);
+const batchCategory = ref("");
+const batchUnlock = ref<UnlockType>("free");
+const batchContentMode = ref<"empty" | "plain">("empty");
+
+const batchValidCount = computed(() => batchRows.value.filter((r) => !!r.url).length);
+const batchCheckedCount = computed(
+  () => batchRows.value.filter((r) => r.url && r.keep).length
+);
+
+/** 从链接识别网盘类型 */
+function detectPlatform(url: string): string {
+  const u = String(url || "").toLowerCase();
+  if (u.includes("pan.quark.cn")) return "quark";
+  if (u.includes("pan.baidu.com") || u.includes("yun.baidu.com")) return "baidu";
+  if (u.includes("aliyundrive.com") || u.includes("alipan.com")) return "aliyun";
+  if (u.includes("drive.uc.cn")) return "uc";
+  if (u.includes("pan.xunlei.com")) return "xunlei";
+  if (u.includes("115.com") || u.includes("115cdn.com")) return "115";
+  return "other";
+}
+
+const BATCH_URL_RE = /https?:\/\/[^\s"'<>，,、|｜（）()【】\]]+/i;
+const BATCH_CODE_LABEL_RE =
+  /(?:提取码|访问码|密码|口令|pwd|code)\s*[:：=]?\s*([a-zA-Z0-9]{3,10})/i;
+
+function cleanTitle(s: string): string {
+  return String(s || "")
+    // 网盘分享文案里的固定噪音，先整段去掉（否则会把「复制这段内容…」当成标题）
+    .replace(/复制这段内容[^。！!]*[。！!]?/g, " ")
+    .replace(/点击链接[^。！!]*[。！!]?/g, " ")
+    .replace(/[（(]?\s*链接\s*[:：]\s*/g, " ")
+    .replace(/(?:打开|复制)[^。！!]{0,24}(?:APP|App|app)[^。！!]*[。！!]?/g, " ")
+    .replace(/提取码\s*[:：]?\s*[a-zA-Z0-9]{3,10}/g, " ")
+    .replace(/[|｜]+/g, " ")
+    .replace(/[【】\[\]]/g, " ")
+    .replace(/^\s*[（(【\[]\s*/, "")
+    .replace(/\s*[）)】\]]\s*$/, "")
+    .replace(/^(?:[-—:：,，、\s])+/, "")
+    .replace(/(?:[-—:：,，、\s])+$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
+ * 解析一行文本 → 标题 / 链接 / 提取码 / 网盘类型。
+ * 认这几种写法：
+ *   标题 https://pan.quark.cn/s/xxxx 提取码 5i28
+ *   标题 | https://pan.baidu.com/s/xxxx | 5i28
+ *   https://pan.quark.cn/s/xxxx（标题）
+ *   https://pan.baidu.com/s/1abc?pwd=5i28
+ */
+function parseOneLine(line: string, i: number): BatchRow | null {
+  const raw = String(line || "").trim();
+  if (!raw) return null;
+
+  let url = "";
+  let rawUrl = "";
+  const um = raw.match(BATCH_URL_RE);
+  if (um) {
+    rawUrl = um[0].replace(/[。．.、,，)）】\]]+$/g, "");
+    url = rawUrl;
+  }
+
+  let code = "";
+  const cm = raw.match(BATCH_CODE_LABEL_RE);
+  if (cm) code = cm[1];
+
+  // 百度盘常把码放在 ?pwd= 里，抠出来并从链接去掉
+  if (url) {
+    const pm = url.match(/[?&]pwd=([a-zA-Z0-9]{4})/i);
+    if (pm) {
+      if (!code) code = pm[1];
+      url = url.replace(/[?&]pwd=[a-zA-Z0-9]{4}/i, "");
+    }
+  }
+
+  // 去掉原始链接（含 ?pwd= 那段）和「提取码 xx」标签，剩下的才是标题
+  let rest = raw;
+  if (rawUrl) rest = rest.split(rawUrl).join(" ");
+  if (cm) rest = rest.replace(cm[0], " ");
+
+  // 没有显式标签时，认「链接后面跟的最后一个 4 位 token」为提取码
+  if (!code && url) {
+    const tokens = rest.split(/[\s|｜,，、]+/).filter(Boolean);
+    const last = tokens[tokens.length - 1] || "";
+    if (tokens.length >= 2 && /^[a-zA-Z0-9]{4}$/.test(last)) {
+      code = last;
+    }
+  }
+
+  // 把残留的提取码 token 从标题里清掉（含重复出现的）
+  if (code) {
+    const esc = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    rest = rest.replace(
+      new RegExp(`(?:^|[\\s|｜,，、])${esc}(?=$|[\\s|｜,，、])`, "g"),
+      " "
+    );
+  }
+
+  const cleaned = cleanTitle(rest);
+  // 洗完什么都不剩（整行只是分享文案）→ 标为可疑，默认不勾选，避免脏标题入库
+  const suspect = cleaned.length < 2;
+  const title = suspect ? `未命名资源 ${i + 1}` : cleaned;
+  return {
+    key: `b_${i}_${Math.random().toString(36).slice(2, 7)}`,
+    keep: !!url && !suspect,
+    suspect,
+    title,
+    url,
+    code,
+    netdiskType: url ? detectPlatform(url) : "other",
+  };
+}
+
+function parseBatch() {
+  const out: BatchRow[] = [];
+  batchText.value.split(/\r?\n/).forEach((line, i) => {
+    const row = parseOneLine(line, i);
+    if (row) out.push(row);
+  });
+  batchRows.value = out;
+}
+
+function openBatch() {
+  batchOpen.value = true;
+  if (!batchCategory.value) batchCategory.value = firstCategoryName.value;
+  if (batchText.value.trim()) parseBatch();
+}
+
+function closeBatch() {
+  batchOpen.value = false;
+}
+
+function selectAllBatch(on: boolean) {
+  for (const r of batchRows.value) if (r.url) r.keep = on;
+}
+
+async function applyBatch() {
+  const rows = batchRows.value.filter((r) => r.url && r.keep);
+  if (!rows.length) return;
+  const stamp = Date.now();
+  const cat = batchCategory.value || firstCategoryName.value;
+  const created: CourseItem[] = rows.map((r, i) => ({
+    id: `c_${stamp}_${i}`,
+    title: cleanTitle(r.title) || `未命名资源 ${i + 1}`,
+    category: cat,
+    coverUrl: "",
+    cover: (i % 8) + 1,
+    unlockType: batchUnlock.value,
+    desc: batchContentMode.value === "plain" ? cleanTitle(r.title) : "",
+    content: "",
+    netdiskType: r.netdiskType || "quark",
+    hasNetdisk: true,
+    netdiskUrl: r.url,
+    netdiskCode: r.code || "",
+    views: 0,
+    tags: [],
+    featured: false,
+    status: 1,
+    sort: 999,
+  }));
+  items.value.unshift(...created);
+  dirty.value = true;
+  await saveAll();
+  batchOpen.value = false;
+  batchText.value = "";
+  batchRows.value = [];
+}
+
+/** 单条表单里粘完链接自动认网盘、顺手把 ?pwd= 抠成提取码 */
+function autoDetectPlatform() {
+  const u = form.netdiskUrl.trim();
+  if (!u) return;
+  const t = detectPlatform(u);
+  if (t !== "other") form.netdiskType = t;
+  const pm = u.match(/[?&]pwd=([a-zA-Z0-9]{4})/i);
+  if (pm && !form.netdiskCode) {
+    form.netdiskCode = pm[1];
+    form.netdiskUrl = u.replace(/[?&]pwd=[a-zA-Z0-9]{4}/i, "");
+  }
+}
+
+function openCreate(categoryName?: string) {
   editing.value = {} as CourseItem;
   Object.assign(form, {
     idx: -1,
     id: "",
     title: "",
-    category: firstCategoryName.value,
+    category: categoryName || firstCategoryName.value,
     coverUrl: "",
-    cover: 1,
+    cover: (Math.floor(Math.random() * 8) + 1),
     unlockType: "free",
     desc: "",
     content: "",
@@ -614,10 +1091,10 @@ function openCreate() {
   });
 }
 
-function openEdit(it: CourseItem, idx: number) {
+function openEdit(it: CourseItem) {
   editing.value = it;
   Object.assign(form, {
-    idx,
+    idx: items.value.findIndex((x) => x.id === it.id),
     id: it.id,
     title: it.title,
     category: it.category,
@@ -648,6 +1125,8 @@ function applyEdit() {
     .slice(0, 4);
 
   const netdiskUrl = form.netdiskUrl.trim();
+  // 按 id 定位真实位置：列表可能被频道/搜索/下架过滤过，不能用行号
+  const realIdx = items.value.findIndex((x) => x.id === form.id);
   const payload: CourseItem = {
     id: form.id || `c_${Date.now()}`,
     title: form.title.trim(),
@@ -665,10 +1144,10 @@ function applyEdit() {
     tags,
     featured: form.featured,
     status: Number(form.status) === 0 ? 0 : 1,
-    sort: form.idx >= 0 ? items.value[form.idx]?.sort : 999,
+    sort: realIdx >= 0 ? items.value[realIdx]?.sort : 999,
   };
 
-  if (form.idx >= 0) items.value[form.idx] = payload;
+  if (realIdx >= 0) items.value[realIdx] = payload;
   else items.value.unshift(payload);
 
   dirty.value = true;
@@ -696,11 +1175,17 @@ function removeItem(idx: number) {
 
 onMounted(() => {
   if (!import.meta.client) return;
+  window.addEventListener("paste", onPasteImage);
   const saved = sessionStorage.getItem(TOKEN_KEY);
   if (saved) {
     token.value = saved;
     reload();
   }
+});
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return;
+  window.removeEventListener("paste", onPasteImage);
 });
 </script>
 
@@ -907,6 +1392,80 @@ onMounted(() => {
   max-width: 320px;
 }
 
+/* 列表筛选条 */
+.list-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 20px 0;
+  flex-wrap: wrap;
+}
+.pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 240px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #e9e5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #55555f;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pill:hover {
+  border-color: #d7d1c3;
+  background: #faf9f6;
+}
+.pill.on {
+  background: #17171d;
+  border-color: #17171d;
+  color: #fff;
+}
+.pill.dim {
+  opacity: 0.55;
+}
+.pill .n {
+  font-size: 11px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #55555f;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.switch.on {
+  color: #a9834b;
+  font-weight: 600;
+}
+.switch input {
+  width: 15px;
+  height: 15px;
+  accent-color: #a9834b;
+  cursor: pointer;
+}
+/* 已下架行弱化显示，但内容仍可读可编辑 */
+tr.row-off td {
+  opacity: 0.62;
+}
+tr.row-off .cell-title {
+  text-decoration: line-through;
+  text-decoration-color: #c9c4b8;
+}
+
 /* 表格 */
 .table-wrap {
   padding: 16px 20px;
@@ -955,6 +1514,95 @@ onMounted(() => {
   border-radius: 8px;
   object-fit: cover;
   background: #eef0f5;
+}
+
+/* 封面上传 */
+.cover-pick {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+.cover-drop {
+  position: relative;
+  width: 96px;
+  height: 128px;
+  flex: 0 0 auto;
+  border: 1.5px dashed #cfd6e4;
+  border-radius: 10px;
+  background: #fafbfe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cover-drop:hover {
+  border-color: #4f6ef7;
+  background: #f3f6ff;
+}
+.cover-drop.on {
+  border-style: solid;
+  border-color: #e2e6f0;
+  background: #fff;
+}
+.cover-drop.busy {
+  opacity: 0.65;
+  cursor: progress;
+}
+.cover-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cover-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+}
+.cover-tip b {
+  font-size: 12.5px;
+  color: #4f6ef7;
+  font-weight: 600;
+}
+.cover-tip i {
+  font-style: normal;
+  font-size: 11px;
+  color: #9aa3b5;
+  line-height: 1.45;
+}
+.cover-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  min-width: 0;
+}
+.cover-ops .btn {
+  align-self: flex-start;
+}
+.cover-hint {
+  font-size: 11.5px;
+  color: #9aa3b5;
+  line-height: 1.5;
+  max-width: 260px;
+}
+.cover-hint code {
+  background: #eef1f8;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #5b6478;
+}
+.cover-file {
+  display: none;
+}
+.cover-url {
+  margin-top: 8px;
+  font-size: 12.5px;
 }
 .cell-title {
   font-weight: 600;
@@ -1093,6 +1741,122 @@ onMounted(() => {
 .btn.primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ===== 批量粘贴导入 ===== */
+.btn.accent {
+  background: #1b1b23;
+  border-color: #1b1b23;
+  color: #e6d6ae;
+}
+.btn.accent:hover {
+  background: #2b2b35;
+}
+.link.add {
+  color: #b48a2c;
+}
+.modal.wide {
+  max-width: 900px;
+}
+.batch-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  background: #fafbfc;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.6;
+}
+.batch-hint code {
+  font-size: 11.5px;
+  color: #374151;
+  background: #eef1f5;
+  border-radius: 4px;
+  padding: 2px 6px;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+.batch-area {
+  min-height: 170px;
+  font-family: inherit;
+  line-height: 1.8;
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.batch-bar .field-hint {
+  margin: 0;
+  text-align: left;
+}
+.batch-bar-ops {
+  display: flex;
+  gap: 12px;
+  flex: none;
+}
+.batch-list {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+}
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #f2f4f7;
+}
+.batch-row:last-child {
+  border-bottom: none;
+}
+.batch-row.bad {
+  background: #fff7ed;
+}
+.batch-row.suspect {
+  background: #fffbeb;
+}
+.batch-row.suspect .batch-title {
+  border-color: #fcd34d;
+}
+.batch-idx {
+  width: 22px;
+  font-size: 11px;
+  color: #b6b6be;
+  flex: none;
+}
+.batch-title {
+  flex: 1;
+  height: 30px;
+  min-width: 0;
+}
+.batch-disk {
+  flex: none;
+  width: 76px;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+.batch-row.bad .batch-disk {
+  color: #f59e0b;
+}
+.batch-code {
+  flex: none;
+  width: 84px;
+  height: 30px;
+}
+.batch-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #9ca3af;
+  background: #fafbfc;
+  border: 1px dashed #e5e7eb;
+  border-radius: 10px;
 }
 .btn.ghost {
   color: #6b7280;

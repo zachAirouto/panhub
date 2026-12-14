@@ -178,6 +178,10 @@ export default defineNuxtConfig({
       enableTg: process.env.ENABLE_TG === "true",
       // 广告位（可选）
       weixinBannerUnitId: process.env.WEIXIN_BANNER_UNIT_ID || "",
+      weixinRewardUnitId: process.env.WEIXIN_REWARD_UNIT_ID || "",
+      weixinInterstitialUnitId: process.env.WEIXIN_INTERSTITIAL_UNIT_ID || "",
+      // 原生模板广告位（精品列表内嵌）
+      weixinNativeUnitId: process.env.WEIXIN_NATIVE_UNIT_ID || "",
       uniadBannerAdpid: process.env.UNIAD_BANNER_ADPID || "",
     },
   },

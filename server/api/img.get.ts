@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery, createError, setHeader } from "h3";
+import { defineEventHandler, getQuery, createError } from "h3";
 import { ofetch } from "ofetch";
 
 const ALLOWED_HOSTS = /^img[1-9]\.doubanio\.com$/;
@@ -38,11 +38,16 @@ export default defineEventHandler(async (event) => {
     });
 
     const buffer = Buffer.from(resp);
-    setHeader(event, "Cache-Control", "public, max-age=86400");
     const ext = url.split(".").pop()?.toLowerCase() || "jpg";
     const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
-    setHeader(event, "Content-Type", mime);
-    return buffer;
+    // 直接 return Buffer 会被 h3 序列化成 {"type":"Buffer",...}，要交回标准 Response
+    return new Response(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": mime,
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
   } catch (error: any) {
     // 超时或网络错误时，返回透明占位图或重定向
     console.error(`Failed to fetch image: ${url}`, error.message);

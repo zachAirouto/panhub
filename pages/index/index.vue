@@ -39,6 +39,30 @@
       @pause="pauseSearch"
       @continue="handleContinueSearch" />
 
+    <a
+      v-if="!searched"
+      href="/tvbox/"
+      class="tvbox-promo"
+      aria-label="进入 TvBox 资源导航，看电视直播并获取接口和软件下载">
+      <span class="tvbox-promo-icon" aria-hidden="true">
+        <span class="tvbox-promo-screen">TV</span>
+      </span>
+      <span class="tvbox-promo-copy">
+        <span class="tvbox-promo-kicker">
+          TVBOX 资源导航
+          <span class="tvbox-promo-badge">新入口</span>
+        </span>
+        <strong class="tvbox-promo-title">不想存网盘？打开电视直接看</strong>
+        <span class="tvbox-promo-description">
+          直播源、接口配置和电视端软件下载都整理好了，一键直达。
+        </span>
+      </span>
+      <span class="tvbox-promo-action">
+        去看电视
+        <span aria-hidden="true">→</span>
+      </span>
+    </a>
+
     <!-- 统计和过滤器 -->
     <div v-if="searched" class="stats-bar">
       <div class="stats-content">
@@ -604,6 +628,125 @@ function visibleSorted(items: any[]) {
   height: 240px !important;
 }
 
+/* TvBox 推广入口 */
+.tvbox-promo {
+  position: relative;
+  min-height: 104px;
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  color: #f7f4ed;
+  text-decoration: none;
+  background: linear-gradient(135deg, #14141a 0%, #202027 66%, #2b271f 100%);
+  border: 1px solid rgba(201, 169, 97, 0.34);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px -26px rgba(20, 20, 26, 0.88);
+  animation: heroReveal 0.5s ease-out both;
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.tvbox-promo::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, #e7cd91, #a9834b);
+  content: "";
+}
+
+.tvbox-promo:hover {
+  border-color: rgba(201, 169, 97, 0.68);
+  box-shadow: 0 20px 42px -24px rgba(20, 20, 26, 0.92);
+  transform: translateY(-2px);
+}
+
+.tvbox-promo:focus-visible {
+  outline: 3px solid rgba(201, 169, 97, 0.42);
+  outline-offset: 3px;
+}
+
+.tvbox-promo-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(231, 205, 145, 0.48);
+  border-radius: 10px;
+  background: rgba(201, 169, 97, 0.12);
+}
+
+.tvbox-promo-screen {
+  padding: 7px 6px;
+  border: 2px solid #e7cd91;
+  border-radius: 5px;
+  color: #e7cd91;
+  font-family: "Manrope", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tvbox-promo-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tvbox-promo-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c9a961;
+  font-family: "Manrope", sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tvbox-promo-badge {
+  padding: 2px 6px;
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  border-radius: 999px;
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.1);
+  font-size: 9px;
+}
+
+.tvbox-promo-title {
+  overflow-wrap: anywhere;
+  color: #ffffff;
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.tvbox-promo-description {
+  overflow-wrap: anywhere;
+  color: rgba(247, 244, 237, 0.68);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.tvbox-promo-action {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(231, 205, 145, 0.42);
+  border-radius: 8px;
+  color: #17140d;
+  background: #d8b96f;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 /* 统计和过滤器栏 */
 .stats-bar {
   background: var(--bg-primary);
@@ -886,6 +1029,32 @@ function visibleSorted(items: any[]) {
     height: 80px;
     right: 5%;
     bottom: 5%;
+  }
+
+  .tvbox-promo {
+    min-height: 0;
+    padding: 15px 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .tvbox-promo-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .tvbox-promo-title {
+    font-size: 16px;
+  }
+
+  .tvbox-promo-description {
+    font-size: 12px;
+  }
+
+  .tvbox-promo-action {
+    min-height: 36px;
+    grid-column: 2;
+    justify-self: start;
   }
 
   .stats-bar {

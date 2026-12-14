@@ -50,3 +50,14 @@ data/my-resources.raw.txt
 __pycache__/
 *.pyc
 .env.baidu
+
+# 后台上传的图片（运行时数据，不进仓库）
+data/uploads
+
+# 数据文件的时间戳备份（本地回滚用，不入库）
+data/*.bak-*
+data/courses.json.bak*
+
+# 部署产物压缩包与本地验证抓图
+output/
+.tmp-web.tar.gz

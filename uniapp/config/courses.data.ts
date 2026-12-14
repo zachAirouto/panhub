@@ -9,7 +9,7 @@
  * 真实链接由 /api/courses/unlock 在看完广告后返回。
  */
 
-/** 解锁方式：限时免费 / 解锁有奖 / 分享有奖 / VIP专享 */
+/** 解锁方式：限时免费 / 看广告解锁（不做付费墙、不做分享诱导） */
 export type UnlockType = "free" | "ad" | "share" | "vip";
 
 export type NetdiskType =
@@ -56,16 +56,14 @@ export interface CourseItem {
 export const UNLOCK_TABS: { key: UnlockType | "all"; label: string; icon: string; color: string }[] = [
   { key: "all", label: "全部", icon: "🗂", color: "#ff4d4f" },
   { key: "free", label: "限时免费", icon: "🎁", color: "#ff9500" },
-  { key: "ad", label: "解锁有奖", icon: "🔓", color: "#7c5cff" },
-  { key: "share", label: "分享有奖", icon: "🚀", color: "#12b7f5" },
-  { key: "vip", label: "VIP专享", icon: "👑", color: "#ff5d8f" },
+  { key: "ad", label: "看广告解锁", icon: "🔓", color: "#7c5cff" },
 ];
 
 export const UNLOCK_LABEL: Record<UnlockType, string> = {
   free: "限时免费",
-  ad: "解锁有奖",
-  share: "分享有奖",
-  vip: "VIP专享",
+  ad: "看广告解锁",
+  share: "看广告解锁",
+  vip: "限时免费",
 };
 
 export const NETDISK_LABEL: Record<NetdiskType, string> = {
@@ -82,7 +80,7 @@ export const FALLBACK_CATEGORIES: CourseCategory[] = [
   { id: "cat_fuye", name: "副业变现", icon: "💼", desc: "", enabled: true, sort: 1 },
   { id: "cat_chuangye", name: "创业开店", icon: "🏪", desc: "", enabled: true, sort: 2 },
   { id: "cat_jineng", name: "技能进阶", icon: "⚡", desc: "", enabled: true, sort: 3 },
-  { id: "cat_english", name: "英语启蒙", icon: "🔤", desc: "", enabled: true, sort: 4 },
+  { id: "cat_english", name: "英语启蒙", icon: "🔤", desc: "", enabled: false, sort: 4 },
   { id: "cat_ziliao", name: "学习资料", icon: "📚", desc: "", enabled: true, sort: 5 },
   { id: "cat_free", name: "免费专区", icon: "🎁", desc: "", enabled: true, sort: 6 },
 ];
@@ -145,7 +143,7 @@ export const FALLBACK_COURSES: CourseItem[] = [
     category: "副业变现",
     coverUrl: "",
     cover: 3,
-    unlockType: "share",
+    unlockType: "ad",
     desc: "不需要出镜，用数字人做口播视频带货，从生成到发布一条龙。",
     content:
       "数字人口播是目前门槛最低的带货形式，一条视频从脚本到成片 30 分钟能做完。\n\n【工具链】\n文案、配音、数字人、剪辑四个环节，分别给了可用方案与选型建议。\n\n【脚本结构】\n带货视频的黄金结构是痛点 3 秒 + 产品 15 秒 + 对比 8 秒 + 行动 4 秒。\n\n【说明】\n含 12 个提示词、4 份脚本模板、1 个批量剪辑配置文件。约 800MB。",
@@ -179,7 +177,7 @@ export const FALLBACK_COURSES: CourseItem[] = [
     category: "免费专区",
     coverUrl: "",
     cover: 4,
-    unlockType: "share",
+    unlockType: "ad",
     desc: "全部可商用，附授权说明，做海报、做 PPT、做小程序都能用。",
     content:
       "素材最怕版权问题。这份包里的字体和图标全部是可商用授权，每一类都附了授权原文。\n\n【字体 800+】\n按黑体、宋体、圆体、手写、英文五类分好。\n\n【图标 1200+】\nSVG 格式，可以改颜色和描边粗细。\n\n【说明】\n约 1.6G。可商用不等于可以转卖，请勿二次分发。",
@@ -196,7 +194,7 @@ export const FALLBACK_COURSES: CourseItem[] = [
     category: "英语启蒙",
     coverUrl: "",
     cover: 3,
-    unlockType: "share",
+    unlockType: "ad",
     desc: "0-6 岁英语启蒙路线，儿歌磨耳朵、自然拼读打底、亲子口语日常用，一套走完。",
     content:
       "英语启蒙最容易走错的两步：一上来就背单词，或者只看动画不开口。这套资料按「听—说—读」的顺序排好了，照年龄往上走就行。\n\n【第一步：磨耳朵】\n儿歌 120 首，分晨起、游戏、睡前三个场景，每首配动作示范。\n\n【第二步：自然拼读】\n26 个字母发音 + 常见字母组合，配 60 张可打印卡片。\n\n【第三步：亲子口语】\n日常 8 大场景的固定句式，家长照着念就行，不需要英语基础。\n\n【说明】\n音频 + PDF + 可打印素材，约 2.1G，网盘自取。",
@@ -208,6 +206,17 @@ export const FALLBACK_COURSES: CourseItem[] = [
     status: 1,
   },
 ];
+
+/**
+ * 兜底数据里「当前启用分类」的资源。
+ * 分类被后台关掉后，接口异常回落时也不该把这类资源放出来。
+ */
+export function enabledFallbackCourses(): CourseItem[] {
+  const enabled = new Set(
+    FALLBACK_CATEGORIES.filter((c) => c.enabled).map((c) => c.name)
+  );
+  return FALLBACK_COURSES.filter((i) => enabled.has(i.category));
+}
 
 /** 8 套封面渐变，按 cover 编号取，避免依赖外链图片 */
 export const COVER_GRADIENTS: string[] = [

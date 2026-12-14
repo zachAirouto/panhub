@@ -1,5 +1,6 @@
 import { getString, setString, STORAGE_KEYS } from "./storage";
 import { SEARCH_API_TOKEN } from "../config/secret.local";
+import { alternateBase, markBaseFailed, setActiveBase } from "./apiEndpoint";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -54,12 +55,31 @@ function extractCookieFromResponse(res: UniApp.RequestSuccessCallbackResult): st
   return kvPairs.join("; ");
 }
 
+/** 哪些失败值得换域名重试：网络层失败、网关/服务端错误；4xx 属于业务错误，不切换 */
+function worthFailover(err: any): boolean {
+  if (!err) return false;
+  if (err.name === "AbortError") return false;
+  if (err.name === "RequestFail") return true;
+  const code = Number(err.statusCode || 0);
+  return code >= 500;
+}
+
 export async function apiRequest<T>(opts: ApiRequestOptions): Promise<{
   data: T;
   statusCode: number;
   headers: Record<string, any>;
 }> {
-  return apiRequestWithHandle<T>(opts).promise;
+  try {
+    return await apiRequestWithHandle<T>(opts).promise;
+  } catch (err) {
+    if (!worthFailover(err)) throw err;
+    markBaseFailed(opts.apiBase);
+    const alt = alternateBase(opts.apiBase);
+    if (!alt) throw err;
+    // 换备用域名重试一次；再失败就把错误交给调用方走兜底
+    setActiveBase(alt);
+    return await apiRequestWithHandle<T>({ ...opts, apiBase: alt }).promise;
+  }
 }
 
 export function apiRequestWithHandle<T>(opts: ApiRequestOptions): ApiRequestHandle<T> {
@@ -108,6 +128,8 @@ export function apiRequestWithHandle<T>(opts: ApiRequestOptions): ApiRequestHand
 
         // 注意：uni.request 在 HTTP 4xx/5xx 时也会进入 success 回调
         if (typeof res.statusCode === "number" && res.statusCode >= 400) {
+          // 5xx 说明这一路服务不可用，标记该域名 10 分钟不优先（4xx 是业务错误，不动）
+          if (res.statusCode >= 500) markBaseFailed(opts.apiBase);
           const body: any = res.data || {};
           const msg =
             body?.statusMessage ||
@@ -126,6 +148,7 @@ export function apiRequestWithHandle<T>(opts: ApiRequestOptions): ApiRequestHand
       },
       fail: (err) => {
         if (aborted) return;
+        markBaseFailed(opts.apiBase);
         const msg =
           (err as any)?.errMsg ||
           (err as any)?.message ||

@@ -8,6 +8,9 @@ export interface ClientConfig {
   };
   ads: {
     weixinBannerUnitId: string;
+    weixinRewardUnitId: string;
+    weixinInterstitialUnitId: string;
+    weixinNativeUnitId: string;
     uniadBannerAdpid: string;
   };
 }

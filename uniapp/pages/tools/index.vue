@@ -2,7 +2,20 @@
   <view class="container">
     <view class="card hero">
       <text class="hero-title">工具箱</text>
-      <text class="hero-sub">图片、二维码、文字、编码在本机完成；视频解析需联网调用服务端。</text>
+      <text class="hero-sub">全部在本机完成，不采集、不上传，也不用手动登录。</text>
+    </view>
+
+    <!-- 主推：视频解析 -->
+    <view v-if="showParseTool" class="feature" @click="open(parseTool)">
+      <view class="feature-body">
+        <view class="feature-icon">▶</view>
+        <view class="feature-text">
+          <text class="feature-name">视频解析</text>
+          <text class="feature-desc">粘贴分享链接，自动识别平台取直链</text>
+        </view>
+        <text class="feature-go">去解析 ›</text>
+      </view>
+      <text class="feature-note">首次使用若提示需要授权，按页面指引粘贴令牌即可</text>
     </view>
 
     <view class="section-title">效率工具</view>
@@ -30,21 +43,12 @@
         </view>
       </view>
     </view>
-
-    <view class="card tip-card">
-      <text class="tip-title">还想要什么工具？</text>
-      <text class="tip-text">在「我的 - 意见反馈」说一声，需求多的先做。新工具都会做成免登录、离线可用的形态。</text>
-    </view>
-
-    <view class="footer-note">图片、二维码、文字、编码均在本机完成，不采集不上传；视频解析需联网请求服务端。</view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { onShow, onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
-import { OPS_DEFAULT } from "../../config/ops";
-import { fetchParseConfig } from "../../api/parse";
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 
 interface ToolItem {
   key: string;
@@ -58,16 +62,6 @@ interface ToolItem {
 }
 
 const utilTools: ToolItem[] = [
-  {
-    key: "image",
-    name: "图片压缩",
-    desc: "本地压到更小",
-    badge: "图",
-    bg: "rgba(219, 39, 119, 0.10)",
-    fg: "#db2777",
-    action: "navigate",
-    url: "/pages/tool/image/index",
-  },
   {
     key: "qrcode",
     name: "二维码",
@@ -111,14 +105,9 @@ const parseTool: ToolItem = {
   url: "/pages/tool/parse/index",
 };
 
-/**
- * 视频解析入口由服务端 /config 的 videoParseEnabled 控制：
- * 提审期间关掉 VIDEO_PARSE_ENABLED 即可隐藏入口，无需发版。
- * 请求失败时保持显示，避免服务瞬时抖动导致入口消失。
- */
+/** 视频解析作为主推工具常显（服务端要临时下架时把这里改成 false 重新编译） */
 const showParseTool = ref(true);
 const contentTools = computed<ToolItem[]>(() => [
-  ...(showParseTool.value ? [parseTool] : []),
   {
     key: "search",
     name: "资料检索",
@@ -139,16 +128,6 @@ const contentTools = computed<ToolItem[]>(() => [
     action: "tab",
     url: "/pages/mine/index",
   },
-  {
-    key: "settings",
-    name: "设置",
-    desc: "来源与检索参数",
-    badge: "设",
-    bg: "rgba(107, 114, 128, 0.10)",
-    fg: "#4b5563",
-    action: "navigate",
-    url: "/pages/settings/index",
-  },
 ]);
 
 function open(tool: ToolItem) {
@@ -160,10 +139,10 @@ function open(tool: ToolItem) {
 }
 
 onShareAppMessage(() => ({
-  title: "工具箱 · 图片压缩 / 二维码 / 文本 / 编码",
+  title: "工具箱 · 二维码 / 文本 / 编码 / 视频解析",
   path: "/pages/tools/index",
 }));
-onShareTimeline(() => ({ title: "工具箱 · 图片压缩 / 二维码 / 文本 / 编码" }));
+onShareTimeline(() => ({ title: "工具箱 · 二维码 / 文本 / 编码 / 视频解析" }));
 </script>
 
 <style scoped lang="scss">
@@ -191,6 +170,60 @@ onShareTimeline(() => ({ title: "工具箱 · 图片压缩 / 二维码 / 文本 
   font-size: 26rpx;
   font-weight: 600;
   color: #111827;
+}
+
+/* 主推工具：短视频解析 */
+.feature {
+  margin-top: 20rpx;
+  padding: 26rpx 24rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(135deg, #1b1b23 0%, #3a3226 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.feature-body {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+.feature-icon {
+  flex-shrink: 0;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  color: #e8cf9a;
+  background: rgba(201, 169, 97, 0.18);
+}
+.feature-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.feature-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.feature-desc {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.6);
+}
+.feature-go {
+  font-size: 22rpx;
+  color: #e8cf9a;
+  white-space: nowrap;
+}
+.feature-note {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.38);
+  line-height: 1.5;
 }
 
 .grid {
@@ -239,30 +272,7 @@ onShareTimeline(() => ({ title: "工具箱 · 图片压缩 / 二维码 / 文本 
   color: #9ca3af;
 }
 
-.tip-card {
-  margin-top: 30rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-}
 
-.tip-title {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #111827;
-}
 
-.tip-text {
-  font-size: 23rpx;
-  color: #9ca3af;
-  line-height: 1.6;
-}
 
-.footer-note {
-  margin: 28rpx 8rpx 40rpx;
-  font-size: 21rpx;
-  color: #b0b5bd;
-  text-align: center;
-  line-height: 1.5;
-}
 </style>

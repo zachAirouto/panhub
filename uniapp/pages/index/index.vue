@@ -1,11 +1,6 @@
 <template>
   <view class="container">
-    <view class="card hero">
-      <view v-if="!searched" class="brand-row">
-        <text class="brand-name">找资料，一个框就够</text>
-        <text class="brand-tag">课程、模板、论文与办公素材</text>
-      </view>
-
+    <view class="hero">
       <view class="search-bar">
         <input
           class="search-input"
@@ -20,15 +15,13 @@
         </view>
       </view>
 
-      <view class="hero-foot">
-        <text class="hero-note">
-          {{ searched ? "点任意一条即可复制链接" : "仅索引公开页面，不存储、不转存文件" }}
-        </text>
+      <view v-if="searched" class="hero-foot">
+        <text class="hero-note">{{ loading ? "正在搜索…" : shareSnapshot.term }}</text>
         <view class="hero-foot-right">
           <text v-if="loading" class="hero-link" @click="cancelSearch">取消</text>
           <template v-else-if="searched">
-            <text class="hero-count">{{ total }} 条</text>
-            <text class="hero-link" @click="resetSearch">清空</text>
+            <text class="hero-count">{{ shareSnapshot.total }} 条</text>
+            <text class="hero-link" @click="resetSearch">回首页</text>
           </template>
         </view>
       </view>
@@ -45,32 +38,72 @@
       </view>
     </view>
 
-    <view v-if="showHomeBlocks" class="card block">
-      <view class="block-head">
-        <text class="block-title">热门主题</text>
-        <text class="block-more" @click="rotateTopics">换一批 ›</text>
-      </view>
-      <view class="topic-wrap">
-        <view v-for="t in visibleTopics" :key="t" class="topic" @click="quickSearch(t)">{{ t }}</view>
-      </view>
+    <view v-if="searched && !visibleGroups.length && !loading" class="band empty">
+      <text class="empty-title">{{ error ? "暂时无法获取结果" : "没有找到匹配结果" }}</text>
+      <text class="empty-desc">换个关键词，或看看下面的精品资料。</text>
+      <text v-if="error && !locked" class="hero-link" @click="onSearch">重新搜索</text>
     </view>
 
-    <view v-if="showHomeBlocks && recentList.length > 0" class="card block">
-      <view class="block-head">
-        <text class="block-title">最近搜索</text>
+    <template v-if="showHomeBlocks">
+      <view v-if="!searched && history.length" class="continue-row">
+        <text class="continue-label">上次搜过</text>
+        <text class="continue-term" @click="quickSearch(history[0])">{{ history[0] }}</text>
+        <text class="block-more" @click="clearHistory">清除记录</text>
       </view>
-      <view class="history-wrap">
-        <view
-          v-for="term in recentList"
-          :key="term"
-          class="history-chip"
-          @click="quickSearch(term)">
-          {{ term }}
+
+      <view class="band picks">
+        <view class="block-head">
+          <text class="block-title">今日精品</text>
+          <text class="block-more" @click="openCatalog">全部精品 ›</text>
+        </view>
+        <view v-for="it in picks" :key="it.id" class="pick" @click="openPick(it)">
+          <view class="pick-cover" :style="coverStyle(it.cover)">
+            <image v-if="it.coverUrl && !missingImages[it.id]" class="pick-image"
+              :src="resolveAssetUrl(it.coverUrl)" mode="aspectFill" @error="missingImages[it.id] = true" />
+            <text v-else class="pick-initial">{{ it.category.slice(0, 2) }}</text>
+          </view>
+          <view class="pick-body">
+            <text class="pick-title">{{ it.title }}</text>
+            <view class="pick-meta">
+              <text>{{ it.category }}</text>
+              <text class="pick-label" :class="{ free: !(needsCatalogAd && needsCourseAd(it.unlockType)) }">
+                {{ (needsCatalogAd && needsCourseAd(it.unlockType)) ? "看广告领取" : "免费领取" }}
+              </text>
+            </view>
+          </view>
+          <text class="pick-arrow">›</text>
+        </view>
+        <view v-if="!picks.length" class="catalog-link" @click="openCatalog">
+          {{ catalogLoading ? "正在加载精品…" : "按分类浏览资料 ›" }}
         </view>
       </view>
-    </view>
 
-    <view v-if="platformFilters.length > 0" id="result-anchor" class="card block">
+      <view class="band">
+        <view class="block-head">
+          <text class="block-title">热门主题</text>
+          <text class="block-more" @click="rotateTopics">换一批</text>
+        </view>
+        <view class="topic-wrap">
+          <view v-for="t in visibleTopics" :key="t" class="topic" @click="quickSearch(t)">{{ t }}</view>
+        </view>
+      </view>
+      <view v-if="recentList.length" class="band">
+        <view class="block-head"><text class="block-title">大家在搜</text></view>
+        <view class="history-wrap">
+          <view v-for="term in recentList" :key="term" class="history-chip" @click="quickSearch(term)">
+            {{ term }}
+          </view>
+        </view>
+      </view>
+    </template>
+
+    <view v-if="platformFilters.length > 0" class="band">
+      <view class="block-head results-head">
+        <text class="reward-note">{{ needsAd ? "每次看完广告，自动复制所选链接" : "可直接复制链接" }}</text>
+        <!-- #ifdef MP-WEIXIN -->
+        <button v-if="shareTerm" class="share-results" open-type="share">分享搜索结果</button>
+        <!-- #endif -->
+      </view>
       <view class="filter-row">
         <scroll-view class="filter-scroll" scroll-x :show-scrollbar="false">
           <view class="filter-inner">
@@ -96,7 +129,7 @@
       </view>
     </view>
 
-    <view v-for="group in visibleGroups" :key="group.type" class="card block">
+    <view v-for="group in visibleGroups" :key="group.type" class="band">
       <view v-if="group.type === 'mine'" class="mine-banner">
         <text class="mine-banner-icon">★</text>
         <text class="mine-banner-text">精选内容 · 优先展示</text>
@@ -116,8 +149,7 @@
           v-for="(item, idx) in group.visibleItems"
           :key="item.url + ':' + idx"
           class="item"
-          :class="{ 'mine-item': group.type === 'mine' }"
-          @click="copyItem(item)">
+          :class="{ 'mine-item': group.type === 'mine' }">
           <text v-if="group.type === 'mine'" class="mine-tag">精选推荐</text>
           <text class="item-note">{{ item.note || "未命名条目" }}</text>
           <view class="item-meta">
@@ -126,14 +158,15 @@
           </view>
           <view class="item-foot">
             <view class="item-tags">
-              <text v-if="item.password" class="item-pwd" @click.stop="copy(item.password)">
+              <text v-if="item.password" class="item-pwd" @click.stop="copyPassword(item.password)">
                 提取码 {{ item.password }}
               </text>
               <text v-else-if="item.source" class="item-src">来源 {{ item.source }}</text>
             </view>
-            <view class="copy-btn" :class="{ done: copiedKey === item.url }">
-              <text class="copy-btn-text">{{ copiedKey === item.url ? "已复制" : "复制链接" }}</text>
-            </view>
+            <button class="copy-btn" :class="{ done: copiedKey === item.url }" :disabled="!!copyingKey"
+              @click="copyItem(item.url)">
+              <text class="copy-btn-text">{{ copyingKey === item.url ? "处理中…" : copiedKey === item.url ? "已复制" : needsAd ? "看广告复制链接" : "复制链接" }}</text>
+            </button>
           </view>
         </view>
       </view>
@@ -143,11 +176,6 @@
           {{ expandedSet.has(group.type) ? "收起" : `展开另外 ${group.items.length - initialVisible} 条` }}
         </view>
       </view>
-    </view>
-
-    <view v-if="searched && visibleGroups.length === 0 && !loading" class="card block empty">
-      <text class="empty-title">没有找到匹配结果</text>
-      <text class="empty-desc">换个更具体的说法，或试试英文、简称；也可以点上面的主题词再试一次。</text>
     </view>
 
     <view class="footer-note">索引自第三方公开页面，请自行核实内容与权利归属。</view>
@@ -165,7 +193,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { onLoad, onShow, onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { fetchAuthStatus } from "../../api/auth";
 import { recordHotSearch } from "../../api/hot";
@@ -175,6 +203,12 @@ import type { MergedLinkItem, MergedLinks } from "../../types/api";
 import type { SearchSource } from "../../types/settings";
 import { usePanhubSettings } from "../../composables/usePanhubSettings";
 import { useClientConfig } from "../../composables/useClientConfig";
+import { useLinkCopy } from "../../composables/useLinkReward";
+import { loadCatalog } from "../../api/courses";
+import { coverStyle, type CourseItem } from "../../config/courses.data";
+import { featuredCourses, needsCourseAd } from "../../utils/featuredCourses";
+import { decodeParam, reportFlow, searchShare, shareableTerm, SHARE_COVER } from "../../utils/miniappFlow";
+import { resolveAssetUrl } from "../../utils/assetUrl";
 import { platformColor, platformIcon, platformName, normalizePlatform } from "../../utils/platform";
 import { getJson, getString, setJson, setString, STORAGE_KEYS } from "../../utils/storage";
 import { isDevMode } from "../../utils/env";
@@ -192,7 +226,6 @@ const searched = ref(false);
 const error = ref("");
 const locked = ref(false);
 const elapsedMs = ref(0);
-const total = ref(0);
 const merged = ref<MergedLinks>({});
 
 const history = ref<string[]>([]);
@@ -209,9 +242,9 @@ const HOT_TOPICS = [
   "高等数学",
   "线性代数",
   "概率论",
-  "英语四级",
-  "英语六级",
   "计算机二级",
+  "毕业论文",
+  "自媒体运营",
   "教资笔试",
   "公考申论",
   "考研政治",
@@ -224,7 +257,7 @@ const HOT_TOPICS = [
   "学术论文",
 ];
 
-/** 主题词一屏 8 个，点「换一批」往后轮换 */
+/** 主题词一屏 6 个，点「换一批」往后轮换 */
 const TOPIC_PAGE = 6;
 const topicOffset = ref(0);
 const visibleTopics = computed(() => {
@@ -250,43 +283,41 @@ const shareSnapshot = ref<{ term: string; outcome: ShareOutcome; total: number }
 
 const showDevInfo = computed(() => isDevMode());
 
-/** 搜索后折叠首屏的工具/主题/历史，让结果紧贴搜索框 */
-const showHomeBlocks = computed(() => !searched.value);
+const showHomeBlocks = computed(() => !searched.value || (!loading.value && !visibleGroups.value.length));
+const picks = ref<CourseItem[]>([]);
+const missingImages = ref<Record<string, boolean>>({});
+const catalogLoading = ref(true);
 
-/** 记录刚复制成功的条目，按钮短暂变「已复制」作为反馈 */
-const copiedKey = ref("");
-let copiedTimer: ReturnType<typeof setTimeout> | null = null;
-
-function copyItem(item: { url?: string }) {
-  const url = String(item?.url || "");
-  if (!url) return;
-  copy(url);
-  copiedKey.value = url;
-  if (copiedTimer) clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => {
-    copiedKey.value = "";
-    copiedTimer = null;
-  }, 1600);
+async function refreshPicks() {
+  const res = await loadCatalog(apiBase.value);
+  // 内置演示条目不一定能在真实服务器领取，首页只展示来自后台的资料。
+  picks.value = res.source === "remote" ? featuredCourses(res.items) : [];
+  catalogLoading.value = false;
 }
 
-/** 结果出现后把页面滚到筛选条，避免用户以为没搜到 */
-async function scrollToResults() {
-  await nextTick();
-  setTimeout(() => {
-    uni.pageScrollTo({
-      selector: "#result-anchor",
-      duration: 240,
-      fail: () => {
-        uni.pageScrollTo({ scrollTop: 260, duration: 240, fail: () => {} });
-      },
-    } as any);
-  }, 60);
+function openCatalog() {
+  reportFlow(searched.value ? "empty" : "home", "all_tap");
+  uni.switchTab({ url: "/pages/discover/index" });
+}
+
+function openPick(it: CourseItem) {
+  reportFlow(searched.value ? "empty" : "home", "pick_tap");
+  uni.navigateTo({ url: "/pages/course/detail?id=" + encodeURIComponent(it.id) });
+}
+
+function copyPassword(password: string) {
+  if (copyingKey.value || !password) return;
+  uni.setClipboardData({
+    data: password,
+    success: () => uni.showToast({ title: "提取码已复制", icon: "none" }),
+    fail: () => uni.showToast({ title: "复制失败，请重试", icon: "none" }),
+  });
 }
 
 function resetSearch() {
+  shareSnapshot.value = { term: "", outcome: "none", total: 0 };
   searched.value = false;
   merged.value = {};
-  total.value = 0;
   error.value = "";
   filterPlatform.value = "all";
   expandedSet.value = new Set();
@@ -302,6 +333,9 @@ const {
   getEffectiveApiBase,
 } = useClientConfig();
 
+const { needsAd, needsCatalogAd, preload, copyItem, copiedKey, copyingKey } = useLinkCopy(
+  "search", () => clientConfig.value.ads.weixinRewardUnitId
+);
 const initialVisible = 3;
 const expandedSet = ref<Set<string>>(new Set());
 const filterPlatform = ref<string>("all");
@@ -310,34 +344,9 @@ const activeAbort = ref<null | (() => void)>(null);
 const sortLabels = ["默认排序", "最新发布", "最早发布", "名称 A→Z", "名称 Z→A"];
 const sortIndex = ref(0);
 
-function getSharePath(): string {
-  const term = (kw.value || "").trim();
-  if (!term) return "/pages/index/index";
-  return `/pages/index/index?kw=${encodeURIComponent(term)}`;
-}
-
-function getShareTitle(): string {
-  const term = (kw.value || "").trim();
-  const snap = shareSnapshot.value;
-  const fallback = "盘搜｜公开链接整理与学习办公检索";
-  if (!term) return fallback;
-  if (snap.term !== term) {
-    return `盘搜｜检索「${term}」相关公开信息`;
-  }
-  if (snap.outcome === "results" && snap.total > 0) {
-    return `盘搜｜「${term}」已整理 ${snap.total} 条公开信息`;
-  }
-  if (snap.outcome === "results") {
-    return `盘搜｜「${term}」检索有结果，点进查看`;
-  }
-  if (snap.outcome === "empty") {
-    return `盘搜｜「${term}」暂无可展示结果，换关键词再试`;
-  }
-  if (snap.outcome === "error") {
-    return `盘搜｜「${term}」检索未成功，请稍后再试`;
-  }
-  return `盘搜｜检索「${term}」相关公开信息`;
-}
+// 仅分享已经成功执行的查询，避免把输入框中尚未提交的文字发给好友。
+const shareTerm = computed(() => shareSnapshot.value.outcome === "results"
+  ? shareableTerm(shareSnapshot.value.term) : "");
 
 const sortType = computed(() => {
   switch (sortIndex.value) {
@@ -396,10 +405,7 @@ function clearHistory() {
   setJson(STORAGE_KEYS.history, []);
 }
 
-/** 首页展示用：优先全站最近搜索，接口不可用时退回本机历史 */
-const recentList = computed(() =>
-  recentTerms.value.length > 0 ? recentTerms.value : history.value
-);
+const recentList = computed(() => recentTerms.value.filter(shareableTerm).slice(0, 8));
 
 async function loadRecentTerms() {
   const base = (apiBase.value || "").trim();
@@ -408,7 +414,7 @@ async function loadRecentTerms() {
     const items = await fetchRecentSearches(base, RECENT_LIMIT);
     recentTerms.value = normalizeRecentTerms(items, RECENT_LIMIT);
   } catch {
-    // 接口不可用时保留本机历史兜底，不提示错误
+    // 接口不可用时不展示全站词条
   }
 }
 
@@ -443,6 +449,7 @@ function normalizeSearchSettings() {
 }
 
 async function onSearch() {
+  if (loading.value || copyingKey.value) return;
   const base = ensureApiBase();
   if (!base) return;
 
@@ -459,11 +466,12 @@ async function onSearch() {
     return;
   }
 
+  shareSnapshot.value = { term, outcome: "none", total: 0 };
   loading.value = true;
+  uni.pageScrollTo({ scrollTop: 0, duration: 150, fail: () => {} });
   searched.value = true;
   error.value = "";
   elapsedMs.value = 0;
-  total.value = 0;
   merged.value = {};
   expandedSet.value = new Set();
   filterPlatform.value = "all";
@@ -540,9 +548,6 @@ async function onSearch() {
     expandedSet.value = new Set(
       Object.keys(merged.value || {}).map((k) => normalizePlatformType(k))
     );
-    const totalFromResp = Number(resp?.data?.total ?? resp?.total ?? 0);
-    const mineCount = Array.isArray(merged.value.mine) ? merged.value.mine.length : 0;
-    total.value = (Number.isFinite(totalFromResp) ? totalFromResp : 0) + mineCount;
     let linkTotal = 0;
     for (const k of Object.keys(merged.value || {})) {
       const arr = (merged.value as Record<string, unknown>)[k];
@@ -553,15 +558,16 @@ async function onSearch() {
       outcome: linkTotal > 0 ? "results" : "empty",
       total: linkTotal,
     };
+    reportFlow("search", linkTotal > 0 ? "results" : "empty");
+    if (linkTotal > 0) preload();
     pushHistory(term);
-    recordHotSearch(base, term);
-    recordRecentSearch(base, term);
-    recentTerms.value = normalizeRecentTerms(
-      [{ term }, ...recentTerms.value.map((t) => ({ term: t }))],
-      RECENT_LIMIT
-    );
+    if (shareableTerm(term)) {
+      recordHotSearch(base, term);
+      recordRecentSearch(base, term);
+    }
   } catch (e: any) {
     if (e?.name === "AbortError") {
+      searched.value = false;
       uni.showToast({ title: "已取消", icon: "none", duration: 800 });
       return;
     }
@@ -581,9 +587,6 @@ async function onSearch() {
     activeAbort.value = null;
     elapsedMs.value = Date.now() - start;
     loading.value = false;
-    if (shareSnapshot.value.outcome === "results") {
-      scrollToResults();
-    }
   }
 }
 
@@ -596,17 +599,6 @@ function cancelSearch() {
 function quickSearch(term: string) {
   kw.value = term;
   onSearch();
-}
-
-function copy(text: string) {
-  const v = String(text || "");
-  if (!v) return;
-  uni.setClipboardData({
-    data: v,
-    success: () => {
-      uni.showToast({ title: "已复制", icon: "success", duration: 1000 });
-    }
-  });
 }
 
 function shortUrl(url: string): string {
@@ -712,137 +704,205 @@ function onSortChange(e: any) {
   sortIndex.value = Math.max(0, Math.min(sortLabels.length - 1, idx));
 }
 
-onMounted(async () => {
-  loadClientConfig();
-  loadAll();
-  loadConfig();
-  loadHistory();
-  loadRecentTerms();
-  normalizeSourceByFlags();
-  refreshClientConfig().catch(() => {});
-  await refreshAuthStatus();
-});
+let incoming = "";
 
 onLoad((query) => {
-  const q = (query as any)?.kw;
-  if (typeof q === "string" && q.trim()) {
-    try {
-      kw.value = decodeURIComponent(q);
-    } catch {
-      kw.value = q;
-    }
+  const term = decodeParam(query?.kw);
+  if (query?.from === "search") {
+    incoming = shareableTerm(term);
+    if (incoming) reportFlow("search", "share_open");
+  } else if (query?.from === "home") {
+    reportFlow("home", "share_open");
   }
+  kw.value = query?.from === "search" ? incoming : term;
 });
 
-onShow(async () => {
+onShow(() => {
   loadClientConfig();
   loadAll();
   loadConfig();
   loadHistory();
-  loadRecentTerms();
   normalizeSourceByFlags();
+  void refreshPicks();
+  void loadRecentTerms();
   refreshClientConfig().catch(() => {});
-  await refreshAuthStatus();
 
-  // 从发现页/我的页跨 tab 跳转过来时，自动执行一次搜索
   const pending = getString(STORAGE_KEYS.pendingSearchTerm, "").trim();
-  if (pending) {
-    setString(STORAGE_KEYS.pendingSearchTerm, "");
-    quickSearch(pending);
-  }
+  if (pending) setString(STORAGE_KEYS.pendingSearchTerm, "");
+  const term = incoming || pending;
+  incoming = "";
+  void refreshAuthStatus();
+  if (term) quickSearch(term);
 });
 
+function shareCurrent() {
+  reportFlow(shareTerm.value ? "search" : "home", "share_intent");
+  return searchShare(shareTerm.value);
+}
+
 onShareAppMessage(() => {
-  return {
-    title: getShareTitle(),
-    path: getSharePath(),
-  };
+  const { title, path } = shareCurrent();
+  return { title, path, imageUrl: SHARE_COVER };
 });
 
 onShareTimeline(() => {
-  const term = (kw.value || "").trim();
-  return {
-    title: getShareTitle(),
-    query: term ? `kw=${encodeURIComponent(term)}` : "",
-  };
+  const { title, query } = shareCurrent();
+  return { title, query, imageUrl: SHARE_COVER };
 });
 </script>
 
 <style scoped lang="scss">
-.block {
-  margin-top: 20rpx;
+.container {
+  padding: 0;
+  background: #fff;
+  min-height: 100vh;
 }
-
-.block-head {
+.hero, .band {
+  padding: 24rpx 32rpx;
+}
+.band {
+  border-top: 14rpx solid #f4f6f8;
+}
+.block-head, .continue-row, .pick, .pick-meta {
   display: flex;
   align-items: center;
+}
+.block-head {
   justify-content: space-between;
 }
-
 .block-title {
-  font-size: 27rpx;
-  font-weight: 600;
-  color: #111827;
-  letter-spacing: 0.02em;
-}
-
-.block-more {
-  font-size: 22rpx;
-  color: #9ca3af;
-}
-
-/* ---------- 头部与搜索 ---------- */
-.hero {
-  padding-top: 28rpx;
-  background: linear-gradient(180deg, #eff4ff 0%, #ffffff 62%);
-}
-
-.brand-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
-}
-
-.brand-name {
-  font-size: 32rpx;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #111827;
+  color: #172337;
 }
-
-.brand-tag {
-  font-size: 22rpx;
-  color: #8b93a1;
+.block-more, .continue-row, .reward-note {
+  font-size: 13px;
+  color: #596879;
 }
-
+.block-more {
+  line-height: 68rpx;
+}
+.continue-row {
+  padding: 0 32rpx 16rpx;
+  margin-top: -12rpx;
+  gap: 20rpx;
+}
+.continue-term, .hero-note, .history-chip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.continue-term {
+  flex: 1;
+  min-width: 0;
+  color: #116f54;
+}
+.picks {
+  padding-top: 16rpx;
+  padding-bottom: 12rpx;
+}
+.pick {
+  gap: 22rpx;
+  padding: 22rpx 0;
+}
+.pick + .pick {
+  border-top: 1px solid #edf0f2;
+}
+.pick-cover, .pick-image {
+  width: 126rpx;
+  height: 108rpx;
+  border-radius: 8px;
+}
+.pick-cover {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pick-initial {
+  font-size: 16px;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 4px rgba(0,0,0,.35);
+}
+.pick-body {
+  flex: 1;
+  min-width: 0;
+}
+.pick-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-all;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.pick-meta {
+  gap: 16rpx;
+  margin-top: 10rpx;
+  font-size: 12px;
+  color: #627084;
+}
+.pick-label {
+  color: #99500b;
+}
+.pick-label.free, .hero-link {
+  color: #097856;
+}
+.pick-arrow {
+  color: #8995a4;
+  font-size: 20px;
+}
+.catalog-link {
+  color: #536477;
+  font-size: 14px;
+  padding: 24rpx 0;
+}
+.results-head {
+  margin-bottom: 18rpx;
+  gap: 12rpx;
+}
+.share-results {
+  margin: 0;
+  padding: 0;
+  flex: none;
+  background: transparent;
+  color: #067450;
+  font-size: 13px;
+}
+.share-results::after, .copy-btn::after {
+  border: none;
+}
 .search-bar {
-  margin-top: 24rpx;
-  height: 96rpx;
+  height: 100rpx;
+  border: 2rpx solid #0b8962;
   display: flex;
   align-items: center;
   padding: 0 8rpx 0 26rpx;
-  background: #f4f5f8;
-  border-radius: 24rpx;
+  background: #fff;
+  border-radius: 18rpx;
 }
 
 .search-input {
   flex: 1;
   height: 100%;
-  font-size: 28rpx;
+  min-width: 0;
+  font-size: 15px;
   color: #111827;
 }
 
 .search-btn {
   flex-shrink: 0;
   height: 78rpx;
-  min-width: 128rpx;
+  min-width: 86rpx;
   padding: 0 30rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 20rpx;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  box-shadow: 0 4rpx 10rpx rgba(37, 99, 235, 0.22);
+  border-radius: 12rpx;
+  background: #087c58;
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 600;
@@ -861,13 +921,14 @@ onShareTimeline(() => {
 }
 
 .hero-note {
-  font-size: 21rpx;
-  color: #b0b5bd;
+  font-size: 14px;
+  color: #536477;
 }
 
 .hero-link {
-  font-size: 22rpx;
-  color: #2563eb;
+  font-size: 13px;
+  line-height: 32px;
+  color: #087c58;
 }
 
 .hero-foot-right {
@@ -902,67 +963,6 @@ onShareTimeline(() => {
 .dev-row {
   margin-top: 12rpx;
   font-size: 21rpx;
-}
-
-/* ---------- 首屏卡片（保留备用样式） ---------- */
-.my-card {
-  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 72%);
-  border: 1px solid rgba(245, 158, 11, 0.22);
-}
-
-.my-card-top {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-}
-
-.my-badge {
-  padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  box-shadow: 0 4rpx 10rpx rgba(234, 88, 12, 0.22);
-  color: #ffffff;
-  font-size: 21rpx;
-  font-weight: 600;
-}
-
-.my-count {
-  font-size: 22rpx;
-  color: #b45309;
-}
-
-.my-title {
-  display: block;
-  margin-top: 18rpx;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #111827;
-}
-
-.my-desc {
-  display: block;
-  margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #8b93a1;
-  line-height: 1.6;
-}
-
-.my-card-foot {
-  margin-top: 20rpx;
-  display: flex;
-  align-items: center;
-  gap: 28rpx;
-}
-
-.my-link {
-  font-size: 23rpx;
-  color: #b45309;
-  font-weight: 600;
-}
-
-.my-link.secondary {
-  color: #6b7280;
-  font-weight: 400;
 }
 
 /* ---------- 自有资源结果置顶 ---------- */
@@ -1018,7 +1018,6 @@ onShareTimeline(() => {
   gap: 14rpx;
 }
 
-/* 三列定宽：八条主题词不会出现参差的半行 */
 .topic {
   flex: 0 0 calc((100% - 28rpx) / 3);
   text-align: center;
@@ -1026,7 +1025,7 @@ onShareTimeline(() => {
   border-radius: 16rpx;
   background: rgba(37, 99, 235, 0.06);
   color: #1d4ed8;
-  font-size: 23rpx;
+  font-size: 13px;
 }
 
 /* ---------- 最近搜索 ---------- */
@@ -1038,6 +1037,7 @@ onShareTimeline(() => {
 }
 
 .history-chip {
+  max-width: 90%;
   padding: 12rpx 24rpx;
   border-radius: 999rpx;
   border: 1px solid rgba(17, 24, 39, 0.08);
@@ -1139,11 +1139,6 @@ onShareTimeline(() => {
   border-bottom: 1px dashed rgba(17, 24, 39, 0.08);
 }
 
-/* 整条可点：给出按压反馈，避免用户以为只有小按钮能点 */
-.item:active {
-  background: rgba(37, 99, 235, 0.04);
-}
-
 .item:last-child {
   border-bottom: none;
   padding-bottom: 6rpx;
@@ -1206,15 +1201,15 @@ onShareTimeline(() => {
 /* 复制区：整块可点，不再是角落里的小胶囊 */
 .copy-btn {
   flex-shrink: 0;
+  margin: 0;
   min-width: 220rpx;
-  height: 68rpx;
-  padding: 0 32rpx;
+  min-height: 42px;
+  padding: 0 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 16rpx;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  box-shadow: 0 4rpx 10rpx rgba(37, 99, 235, 0.2);
+  background: #087c58;
   transition: opacity 0.15s ease;
 }
 
@@ -1231,7 +1226,7 @@ onShareTimeline(() => {
   font-size: 26rpx;
   font-weight: 500;
   color: #ffffff;
-  letter-spacing: 0.02em;
+
 }
 
 .more-row {
@@ -1262,7 +1257,7 @@ onShareTimeline(() => {
 
 .empty-desc {
   font-size: 23rpx;
-  color: #9ca3af;
+  color: #596879;
   line-height: 1.6;
 }
 

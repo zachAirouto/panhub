@@ -3,6 +3,7 @@ import { fetchClientConfig } from "../api/clientConfig";
 import { OPS_DEFAULT } from "../config/ops";
 import type { ClientConfig } from "../types/clientConfig";
 import { isDevMode } from "../utils/env";
+import { getActiveBase, probeBases } from "../utils/apiEndpoint";
 import { getJson, getString, setJson, STORAGE_KEYS } from "../utils/storage";
 
 let singleton: Ref<ClientConfig> | null = null;
@@ -13,6 +14,16 @@ function normalizeBool(v: any): boolean {
 
 function normalizeString(v: any, fallback = ""): string {
   return typeof v === "string" ? v : fallback;
+}
+
+/**
+ * 广告位 ID 专用：服务端没配（空串）时回退到本地 OPS_DEFAULT，
+ * 否则线上环境变量没设就会把 ops.ts 里填好的 adunit 覆盖成空串，
+ * 导致广告位「看起来配了」实际不播。优先级：服务端非空 > 本地兜底。
+ */
+function pickUnitId(v: any, fallback: string): string {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s || fallback;
 }
 
 function isLocalHostLike(hostOrUrl: string): boolean {
@@ -35,8 +46,14 @@ function normalizeConfig(input: any): ClientConfig {
       enableTg: normalizeBool(input?.featureFlags?.enableTg),
     },
     ads: {
-      weixinBannerUnitId: normalizeString(input?.ads?.weixinBannerUnitId, ""),
-      uniadBannerAdpid: normalizeString(input?.ads?.uniadBannerAdpid, ""),
+      weixinBannerUnitId: pickUnitId(input?.ads?.weixinBannerUnitId, OPS_DEFAULT.ads.weixinBannerUnitId),
+      weixinRewardUnitId: pickUnitId(input?.ads?.weixinRewardUnitId, OPS_DEFAULT.ads.weixinRewardUnitId),
+      weixinInterstitialUnitId: pickUnitId(
+        input?.ads?.weixinInterstitialUnitId,
+        OPS_DEFAULT.ads.weixinInterstitialUnitId,
+      ),
+      weixinNativeUnitId: pickUnitId(input?.ads?.weixinNativeUnitId, OPS_DEFAULT.ads.weixinNativeUnitId),
+      uniadBannerAdpid: pickUnitId(input?.ads?.uniadBannerAdpid, OPS_DEFAULT.ads.uniadBannerAdpid),
     },
   };
 }
@@ -52,6 +69,9 @@ function defaultConfig(): ClientConfig {
     },
     ads: {
       weixinBannerUnitId: OPS_DEFAULT.ads.weixinBannerUnitId,
+      weixinRewardUnitId: OPS_DEFAULT.ads.weixinRewardUnitId,
+      weixinInterstitialUnitId: OPS_DEFAULT.ads.weixinInterstitialUnitId,
+      weixinNativeUnitId: OPS_DEFAULT.ads.weixinNativeUnitId,
       uniadBannerAdpid: OPS_DEFAULT.ads.uniadBannerAdpid,
     },
   };
@@ -117,6 +137,9 @@ export function useClientConfig() {
     } catch {
       // ignore
     }
+    // 小程序端拿不到 window，走主备域名自动切换（utils/apiEndpoint.ts）
+    const hasWindow = typeof (globalThis as any)?.window !== "undefined";
+    if (!hasWindow) return getActiveBase();
     return OPS_DEFAULT.defaultApiBase.replace(/\/+$/, "");
   }
 

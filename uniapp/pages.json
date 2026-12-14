@@ -37,6 +37,15 @@
       }
     },
     {
+      "path": "pages/poster/index",
+      "style": {
+        "navigationBarTitleText": "生成海报",
+        "navigationBarBackgroundColor": "#111116",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#111116"
+      }
+    },
+    {
       "path": "pages/mine/index",
       "style": {
         "navigationBarTitleText": "我的",
@@ -58,15 +67,6 @@
       "path": "pages/mine/resources/index",
       "style": {
         "navigationBarTitleText": "资源清单",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/tool/image/index",
-      "style": {
-        "navigationBarTitleText": "图片压缩",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
         "backgroundColor": "#f3f4f9"

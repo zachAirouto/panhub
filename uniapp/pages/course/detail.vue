@@ -9,7 +9,7 @@
     <template v-else>
       <!-- 封面 -->
       <view class="hero" :style="coverStyle(item.cover)">
-        <image v-if="item.coverUrl" class="hero-img" :src="item.coverUrl" mode="aspectFill" />
+        <image v-if="item.coverUrl" class="hero-img" :src="resolveAssetUrl(item.coverUrl)" mode="aspectFill" />
         <template v-else>
           <text class="hero-headline">{{ coverHeadline(item.title) }}</text>
           <text class="hero-cat">{{ item.category }}</text>
@@ -25,7 +25,7 @@
         <view class="meta">
           <text class="meta-cat">{{ item.category }}</text>
           <text class="meta-dot">·</text>
-          <text class="meta-text">{{ formatViews(item.views) }} 人领取</text>
+          <text class="meta-text">{{ formatViews(item.views) }} 次领取</text>
           <text class="meta-dot">·</text>
           <text class="meta-text">{{ typeLabel }}</text>
         </view>
@@ -53,10 +53,34 @@
         <!-- 说明 -->
         <view class="notice">
           <text class="notice-title">领取说明</text>
-          <text class="notice-line">1. 内容全部免费，不需要付任何费用。</text>
-          <text class="notice-line">2. 点击下方按钮，看完一段广告即可拿到网盘地址。</text>
+          <text class="notice-line">1. 领取资料无需付款。</text>
+          <text class="notice-line">2. {{ requiresVideo ? "看完一次视频广告，" + REWARD_MINUTES + " 分钟内可连续领取精品。" : "领取后可复制网盘地址和提取码。" }}</text>
           <text class="notice-line">3. 链接来自第三方网盘，本站不存储、不上传任何文件。</text>
           <text class="notice-line">4. 若链接失效，可稍后再来或反馈给管理员。</text>
+        </view>
+
+        <!-- 同频道推荐 -->
+        <view v-if="related.length" class="section">
+          <view class="section-head">
+            <text class="section-bar"></text>
+            <text class="section-title">同频道还有</text>
+          </view>
+          <view class="rel-list">
+            <view v-for="r in related" :key="r.id" class="rel-item" @click="openRelated(r.id)">
+              <view class="rel-cover" :style="coverStyle(r.cover)">
+                <image
+                  v-if="r.coverUrl"
+                  class="rel-img"
+                  :src="resolveAssetUrl(r.coverUrl)"
+                  mode="aspectFill" />
+                <text v-else class="rel-head">{{ coverHeadline(r.title) }}</text>
+              </view>
+              <view class="rel-body">
+                <text class="rel-title">{{ r.title }}</text>
+                <text class="rel-meta">{{ r.category }} · {{ formatViews(r.views) }} 次领取</text>
+              </view>
+            </view>
+          </view>
         </view>
       </view>
 
@@ -65,46 +89,33 @@
       <!-- 底部操作 -->
       <view class="bottom-bar">
         <view class="bottom-inner">
+          <view class="share-mini" @click="openPoster">
+            <text class="share-mini-ico">▤</text>
+            <text class="share-mini-txt">海报</text>
+          </view>
           <button class="share-mini" open-type="share" hover-class="none">
             <text class="share-mini-ico">↗</text>
             <text class="share-mini-txt">分享</text>
           </button>
           <view class="bottom-info">
-            <text class="bottom-label">完全免费</text>
-            <text class="bottom-sub">{{ item.hasNetdisk ? "看广告后给链接" : "暂未提供链接" }}</text>
+            <text class="bottom-label">{{ got ? "已领取" : requiresVideo ? "视频解锁" : "免费领取" }}</text>
+            <text class="bottom-sub">{{ !item.hasNetdisk ? "暂无链接" : requiresVideo ? REWARD_MINUTES + " 分钟畅领" : typeLabel }}</text>
           </view>
           <view class="get-btn" :class="{ disabled: !item.hasNetdisk || busy }" @click="onGet">
-            {{ busy ? "处理中…" : got ? "查看网盘链接" : "获取网盘链接" }}
+            {{ busy ? "处理中…" : got ? "查看网盘链接" : requiresVideo ? "看广告领取" : "获取网盘链接" }}
           </view>
-        </view>
-      </view>
-
-      <!-- 广告弹层 -->
-      <view v-if="adVisible" class="mask">
-        <view class="ad-card">
-          <view class="ad-top">
-            <text class="ad-badge">广告</text>
-            <text class="ad-count">{{ adLeft > 0 ? adLeft + "s" : "即将完成" }}</text>
-          </view>
-
-          <view class="ad-body" @click="finishAd">
-            <text class="ad-title">{{ AD_TITLE }}</text>
-            <text class="ad-sub">{{ AD_SUB }}</text>
-            <view class="ad-cta">点击了解详情</view>
-          </view>
-
-          <view class="ad-progress">
-            <view class="ad-progress-inner" :style="{ width: adPercent + '%' }"></view>
-          </view>
-          <text class="ad-tip">{{ adLeft > 0 ? "广告播放中，看完自动关闭" : "广告已看完，正在获取链接…" }}</text>
         </view>
       </view>
 
       <!-- 结果弹层 -->
-      <view v-if="result" class="mask" @click="result = null">
+      <view v-if="result && showingResult" class="mask" @click="showingResult = false">
         <view class="res-card" @click.stop>
-          <text class="res-title">你的网盘链接</text>
+          <view class="res-head">
+            <text class="res-title">你的网盘链接</text>
+            <text class="res-close" @click="showingResult = false">关闭</text>
+          </view>
           <text class="res-type">{{ result.typeLabel }}</text>
+          <text v-if="autoCopied" class="res-auto">已自动复制，打开{{ shortType }}粘贴即可</text>
 
           <view class="res-row">
             <text class="res-key">链接</text>
@@ -122,7 +133,12 @@
               复制提取码
             </view>
           </view>
-          <view class="res-btn primary" @click="copyAll">复制全部并打开{{ shortType }}</view>
+          <view class="res-actions">
+            <view class="res-btn primary" @click="copyAll">复制全部</view>
+            <!-- #ifdef MP-WEIXIN -->
+            <button class="res-btn ghost" open-type="share">分享这份资料</button>
+            <!-- #endif -->
+          </view>
 
           <text class="res-tip">
             小程序不能直接跳转外部 App。复制后请打开{{ shortType }}粘贴，或把整段文字发给自己再点开。
@@ -136,37 +152,34 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { onLoad, onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
-import { fetchCourseDetail, unlockCourse } from "../../api/courses";
+import { COURSE_CACHE, fetchCourseDetail, unlockCourse } from "../../api/courses";
 import {
   coverHeadline,
   coverStyle,
   formatViews,
-  FALLBACK_COURSES,
+  enabledFallbackCourses,
   NETDISK_LABEL,
   UNLOCK_LABEL,
   type CourseItem,
 } from "../../config/courses.data";
 import { useClientConfig } from "../../composables/useClientConfig";
-import { canUseRealAd, showRewardAd } from "../../utils/rewardAd";
+import { useLinkReward, REWARD_MINUTES } from "../../composables/useLinkReward";
+import { needsCourseAd } from "../../utils/featuredCourses";
+import { decodeParam, reportFlow, SHARE_COVER } from "../../utils/miniappFlow";
+import { resolveAssetUrl } from "../../utils/assetUrl";
 
-/** 自建广告位的文案，开通流量主后可整块替换成真实广告 */
-const AD_TITLE = "精品资源库 · 每日更新";
-const AD_SUB = "副业、技能、学习资料，全部免费领取";
-const AD_SECONDS = 5;
-
-const CACHE_KEY = "panhub.courses.cache";
-
-const { getEffectiveApiBase } = useClientConfig();
+const { getEffectiveApiBase, clientConfig } = useClientConfig();
 
 const item = ref<CourseItem | null>(null);
 const loading = ref(true);
 const busy = ref(false);
 const got = ref(false);
 const result = ref<{ typeLabel: string; url: string; code: string } | null>(null);
+const autoCopied = ref(false);
 
-const adVisible = ref(false);
-const adLeft = ref(AD_SECONDS);
-let adTimer: ReturnType<typeof setInterval> | null = null;
+const { needsAd, allowLink, preload } = useLinkReward("course", () => clientConfig.value.ads.weixinRewardUnitId);
+const requiresVideo = computed(() => !!item.value && needsCourseAd(item.value.unlockType) && needsAd.value);
+const showingResult = ref(false);
 
 const unlockLabel = computed(() =>
   item.value ? UNLOCK_LABEL[item.value.unlockType] || "限时免费" : ""
@@ -176,7 +189,7 @@ const typeLabel = computed(() =>
   item.value ? NETDISK_LABEL[item.value.netdiskType] || "网盘" : ""
 );
 
-const shortType = computed(() => (typeLabel.value || "网盘").replace("网盘", "") || "网盘");
+const shortType = computed(() => result.value?.typeLabel || typeLabel.value);
 
 const paragraphs = computed(() => {
   const raw = item.value?.content || item.value?.desc || "";
@@ -186,11 +199,9 @@ const paragraphs = computed(() => {
     .filter(Boolean);
 });
 
-const adPercent = computed(() => ((AD_SECONDS - adLeft.value) / AD_SECONDS) * 100);
-
 function readCache(id: string): CourseItem | null {
   try {
-    const list = uni.getStorageSync(CACHE_KEY);
+    const list = uni.getStorageSync(COURSE_CACHE);
     if (Array.isArray(list)) {
       const hit = list.find((x: any) => x && x.id === id);
       if (hit) return hit as CourseItem;
@@ -198,15 +209,63 @@ function readCache(id: string): CourseItem | null {
   } catch {
     /* 忽略缓存异常 */
   }
-  return FALLBACK_COURSES.find((x) => x.id === id) || null;
+  return enabledFallbackCourses().find((x) => x.id === id) || null;
 }
 
 function goBack() {
   uni.navigateBack({ fail: () => uni.switchTab({ url: "/pages/discover/index" }) });
 }
 
+/** 精品页缓存的全量列表（没有缓存时用内置兜底数据） */
+function readList(): CourseItem[] {
+  try {
+    const list = uni.getStorageSync(COURSE_CACHE);
+    if (Array.isArray(list) && list.length) return list as CourseItem[];
+  } catch {
+    /* 忽略缓存异常 */
+  }
+  return enabledFallbackCourses();
+}
+
+/** 同频道推荐：拉高人均浏览页数，也顺便多一次广告机会 */
+const related = computed<CourseItem[]>(() => {
+  const it = item.value;
+  if (!it) return [];
+  return readList()
+    .filter((x) => x && x.id !== it.id && x.category === it.category && x.status !== 0)
+    .slice(0, 3);
+});
+
+function openRelated(id: string) {
+  if (!id) return;
+  const url = `/pages/course/detail?id=${encodeURIComponent(id)}`;
+  // 用 redirectTo 替换当前页，连着看几条也不会把页面栈顶满
+  uni.redirectTo({
+    url,
+    fail: () => uni.navigateTo({ url }),
+  });
+}
+
+/** 生成海报：带小程序码，用户存图后可发朋友圈（小程序自己不能直发朋友圈） */
+function openPoster() {
+  const it = item.value;
+  if (!it) return;
+  uni.navigateTo({ url: `/pages/poster/index?id=${encodeURIComponent(it.id)}` });
+}
+
 onLoad((query: any) => {
-  const id = String(query?.id || "").trim();
+  let id = decodeParam(query?.id);
+  if (query?.from === "course" || query?.from === "poster" || query?.scene) {
+    reportFlow(query?.from === "course" ? "course" : "poster", "share_open");
+  }
+  // 小程序码扫进来的参数在 scene 里（形如 c_xxx），要解码后再用
+  if (!id && query?.scene) {
+    try {
+      id = decodeURIComponent(String(query.scene)).replace(/^id=/, "").trim();
+    } catch {
+      id = String(query.scene).replace(/^id=/, "").trim();
+    }
+  }
   if (!id) {
     loading.value = false;
     return;
@@ -217,23 +276,29 @@ onLoad((query: any) => {
 
   fetchCourseDetail(getEffectiveApiBase(), id).then((detail) => {
     if (detail) item.value = detail;
+    if (item.value?.hasNetdisk && requiresVideo.value) preload();
     loading.value = false;
   });
 });
 
 onShareAppMessage(() => {
   const it = item.value;
-  return {
-    title: it ? `${it.title}（免费领取）` : "精品资源库 · 免费资源",
-    path: it ? `/pages/course/detail?id=${it.id}` : "/pages/discover/index",
+  reportFlow("course", "share_intent");
+  const cover = it?.coverUrl ? resolveAssetUrl(it.coverUrl) : "";
+  const base = {
+    title: it ? it.title : "盘搜精品 · 资料合集",
+    path: it ? `/pages/course/detail?id=${encodeURIComponent(it.id)}&from=course` : "/pages/discover/index",
   };
+  return { ...base, imageUrl: cover || SHARE_COVER };
 });
 
 onShareTimeline(() => {
+  reportFlow("course", "share_intent");
   const it = item.value;
   return {
-    title: it ? `${it.title}（免费领取）` : "精品资源库 · 全部免费领取",
-    query: it ? `id=${it.id}` : "",
+    title: it ? it.title : "盘搜精品 · 资料合集",
+    query: it ? `id=${encodeURIComponent(it.id)}&from=course` : "",
+    imageUrl: it?.coverUrl ? resolveAssetUrl(it.coverUrl) : SHARE_COVER,
   };
 });
 
@@ -241,51 +306,37 @@ function copy(text: string, tip: string) {
   uni.setClipboardData({
     data: text,
     success: () => uni.showToast({ title: tip, icon: "none" }),
+    fail: () => uni.showToast({ title: "复制失败，请长按选取", icon: "none" }),
   });
+}
+
+function buildClipText(r: { typeLabel: string; url: string; code: string }): string {
+  const lines = [`【${r.typeLabel}】`, `链接：${r.url}`];
+  if (r.code) lines.push(`提取码：${r.code}`);
+  return lines.join("\n");
 }
 
 function copyAll() {
   const r = result.value;
   if (!r) return;
-  const lines = [`【${r.typeLabel}】`, `链接：${r.url}`];
-  if (r.code) lines.push(`提取码：${r.code}`);
-  copy(lines.join("\n"), "已复制，去网盘粘贴打开");
+  copy(buildClipText(r), "已复制，去网盘粘贴打开");
 }
 
-function stopAd() {
-  if (adTimer) {
-    clearInterval(adTimer);
-    adTimer = null;
-  }
-}
-
-function finishAd() {
-  stopAd();
-  adVisible.value = false;
-  void doUnlock();
-}
-
-/** 广告倒计时：真实广告走激励视频，没配广告位时用本地倒计时模拟 */
-function runLocalAd() {
-  adVisible.value = true;
-  adLeft.value = AD_SECONDS;
-  stopAd();
-  adTimer = setInterval(() => {
-    adLeft.value -= 1;
-    if (adLeft.value <= 0) {
-      stopAd();
-      adVisible.value = false;
-      void doUnlock();
-    }
-  }, 1000);
+/** 拿到链接立刻进剪贴板：用户的下一步本来就是去网盘粘贴，少点一次就少一次流失 */
+function autoCopy(r: { typeLabel: string; url: string; code: string }) {
+  uni.setClipboardData({
+    data: buildClipText(r),
+    success: () => {
+      autoCopied.value = true;
+      reportFlow("course", "copy_ok");
+    },
+  });
 }
 
 async function doUnlock() {
   const it = item.value;
   if (!it) return;
-  busy.value = true;
   const res = await unlockCourse(getEffectiveApiBase(), it.id);
-  busy.value = false;
 
   if (!res) {
     uni.showModal({
@@ -297,7 +348,10 @@ async function doUnlock() {
     return;
   }
   got.value = true;
+  showingResult.value = true;
+  reportFlow("course", "claim_ok");
   result.value = { typeLabel: res.typeLabel, url: res.url, code: res.code };
+  autoCopy(result.value);
 }
 
 async function onGet() {
@@ -316,30 +370,17 @@ async function onGet() {
 
   // 本次会话已经领过，直接展示，不重复放广告
   if (got.value && result.value) {
-    result.value = { ...result.value };
+    showingResult.value = true;
     return;
   }
 
-  if (canUseRealAd()) {
-    busy.value = true;
-    uni.showLoading({ title: "广告加载中", mask: true });
-    const r = await showRewardAd();
-    uni.hideLoading();
+  busy.value = true;
+  try {
+    if (requiresVideo.value && !(await allowLink())) return;
+    await doUnlock();
+  } finally {
     busy.value = false;
-    if (r.ok) {
-      void doUnlock();
-      return;
-    }
-    if (r.reason === "closed-early") {
-      uni.showToast({ title: "需要看完广告才能领取", icon: "none" });
-      return;
-    }
-    // 广告拉取失败也放行，避免用户卡死在这里
-    runLocalAd();
-    return;
   }
-
-  runLocalAd();
 }
 </script>
 
@@ -545,6 +586,64 @@ async function onGet() {
   line-height: 1.7;
 }
 
+/* 同频道推荐 */
+.rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.rel-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #f8f9fc;
+}
+.rel-cover {
+  width: 56px;
+  height: 74px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rel-img {
+  width: 100%;
+  height: 100%;
+}
+.rel-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  padding: 0 4px;
+  text-align: center;
+  line-height: 1.3;
+}
+.rel-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rel-title {
+  font-size: 13px;
+  color: #1f2937;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rel-meta {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
 /* 底部 */
 .bottom-hold {
   height: 88px;
@@ -594,7 +693,7 @@ async function onGet() {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 84px;
+  min-width: 68px;
 }
 .bottom-label {
   font-size: 15px;
@@ -611,7 +710,7 @@ async function onGet() {
   border-radius: 23px;
   background: linear-gradient(135deg, #ff7a45 0%, #ff3b30 100%);
   color: #ffffff;
-  font-size: 15.5px;
+  font-size: 14px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -639,85 +738,31 @@ async function onGet() {
   z-index: 99;
 }
 
-/* 广告卡片 */
-.ad-card {
-  width: 100%;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ad-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.ad-badge {
-  font-size: 10px;
-  color: #9ca3af;
-  border: 1px solid #e5e7eb;
-  padding: 1px 6px;
-  border-radius: 3px;
-}
-.ad-count {
-  font-size: 12px;
-  color: #9ca3af;
-}
-.ad-body {
-  border-radius: 12px;
-  padding: 26px 18px;
-  background: linear-gradient(135deg, #2b2f42 0%, #4a3a5e 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.ad-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-}
-.ad-sub {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
-  text-align: center;
-}
-.ad-cta {
-  margin-top: 8px;
-  padding: 6px 18px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  font-size: 12px;
-}
-.ad-progress {
-  height: 3px;
-  border-radius: 2px;
-  background: #eef0f5;
-  overflow: hidden;
-}
-.ad-progress-inner {
-  height: 3px;
-  background: #ff3b30;
-  transition: width 0.9s linear;
-}
-.ad-tip {
-  font-size: 11px;
-  color: #9ca3af;
-  text-align: center;
-}
-
 /* 结果卡片 */
 .res-card {
   width: 100%;
+  box-sizing: border-box;
+  max-height: 85vh;
+  overflow-y: auto;
   background: #ffffff;
   border-radius: 16px;
   padding: 20px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.res-head {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.res-close {
+  position: absolute;
+  right: 0;
+  color: #4b5563;
+  font-size: 13px;
+  line-height: 40px;
 }
 .res-title {
   font-size: 16px;
@@ -730,6 +775,12 @@ async function onGet() {
   color: #ff5a3c;
   text-align: center;
   margin-top: -4px;
+}
+.res-auto {
+  font-size: 11.5px;
+  color: #0f9d76;
+  text-align: center;
+  margin-top: -2px;
 }
 .res-row {
   display: flex;
@@ -759,9 +810,16 @@ async function onGet() {
 }
 .res-actions {
   display: flex;
+  flex: none;
   gap: 10px;
 }
+.res-btn::after {
+  border: none;
+}
 .res-btn {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   flex: 1;
   height: 40px;
   border-radius: 20px;

@@ -10,16 +10,11 @@
         </view>
         <button class="share-btn" open-type="share" hover-class="none">
           <text class="share-ico">↗</text>
-          <text class="share-txt">分享</text>
+          <text class="share-txt">{{ activeCat === ALL ? "分享精品" : "分享分类" }}</text>
         </button>
       </view>
 
       <view class="hero-stats">
-        <view class="hero-stat">
-          <text class="stat-num">{{ items.length }}</text>
-          <text class="stat-name">份资源</text>
-        </view>
-        <view class="stat-line"></view>
         <view class="hero-stat">
           <text class="stat-num">{{ freeCount }}</text>
           <text class="stat-name">限时免费</text>
@@ -27,7 +22,7 @@
         <view class="stat-line"></view>
         <view class="hero-stat">
           <text class="stat-num">{{ totalViews }}</text>
-          <text class="stat-name">人已领取</text>
+          <text class="stat-name">次领取</text>
         </view>
       </view>
 
@@ -37,7 +32,7 @@
           class="search-input"
           v-model="keyword"
           type="text"
-          placeholder="搜副业、技能、英语启蒙"
+          placeholder="搜副业、技能、学习资料"
           placeholder-class="ph"
           confirm-type="search"
         />
@@ -45,27 +40,13 @@
       </view>
     </view>
 
-    <!-- 筛选面板 -->
+    <!-- 频道筛选 -->
     <view class="panel">
-      <scroll-view scroll-x class="unlock-tabs" :show-scrollbar="false">
-        <view class="unlock-inner">
-          <view
-            v-for="t in UNLOCK_TABS"
-            :key="t.key"
-            class="unlock"
-            :class="{ on: t.key === activeUnlock }"
-            @click="activeUnlock = t.key"
-          >
-            <text class="unlock-ico">{{ t.icon }}</text>
-            <text class="unlock-txt" :class="{ on: t.key === activeUnlock }">{{ t.label }}</text>
-          </view>
-        </view>
-      </scroll-view>
-
-      <scroll-view scroll-x class="cats" :show-scrollbar="false">
+      <scroll-view scroll-x :scroll-into-view="activeCategoryId" class="cats" :show-scrollbar="false">
         <view class="cats-inner">
           <view
-            v-for="c in catList"
+            v-for="(c, i) in catList"
+            :id="'channel-' + i"
             :key="c.id"
             class="cat"
             :class="{ on: c.name === activeCat }"
@@ -84,15 +65,15 @@
         <text class="section-bar"></text>
         <text class="section-title">{{ activeCat === ALL ? "为你精选" : activeCat }}</text>
       </view>
-      <text class="section-count">{{ filtered.length }} 份 · {{ sourceLabel }}</text>
+      <text class="section-count">{{ sectionMeta }}</text>
     </view>
 
     <!-- 双列瀑布流 -->
     <view class="waterfall">
       <view class="col">
-        <view v-for="it in colLeft" :key="it.id" class="card" @click="openItem(it)">
-          <view class="card-cover" :style="coverStyle(it.cover) + coverHeight(it)">
-            <image v-if="it.coverUrl" class="cover-img" :src="it.coverUrl" mode="aspectFill" />
+        <view v-for="it in colLeft" :key="it.id" class="course-card" @click="openItem(it)">
+          <view class="card-cover" :style="coverStyle(it.cover) + ';' + coverHeight(it)">
+            <image v-if="it.coverUrl" class="cover-img" :src="resolveAssetUrl(it.coverUrl)" mode="aspectFill" />
             <text v-else class="cover-headline">{{ coverHeadline(it.title) }}</text>
             <view class="cover-badge" :class="'u-' + it.unlockType">
               {{ unlockLabel(it.unlockType) }}
@@ -102,16 +83,16 @@
             <text class="card-title">{{ it.title }}</text>
             <view class="card-foot">
               <text class="pill" :class="'u-' + it.unlockType">{{ it.category }}</text>
-              <text class="foot-num">{{ formatViews(it.views) }}人领</text>
+              <text class="foot-num">{{ formatViews(it.views) }} 次领取</text>
             </view>
           </view>
         </view>
       </view>
 
       <view class="col">
-        <view v-for="it in colRight" :key="it.id" class="card" @click="openItem(it)">
-          <view class="card-cover" :style="coverStyle(it.cover) + coverHeight(it)">
-            <image v-if="it.coverUrl" class="cover-img" :src="it.coverUrl" mode="aspectFill" />
+        <view v-for="it in colRight" :key="it.id" class="course-card" @click="openItem(it)">
+          <view class="card-cover" :style="coverStyle(it.cover) + ';' + coverHeight(it)">
+            <image v-if="it.coverUrl" class="cover-img" :src="resolveAssetUrl(it.coverUrl)" mode="aspectFill" />
             <text v-else class="cover-headline">{{ coverHeadline(it.title) }}</text>
             <view class="cover-badge" :class="'u-' + it.unlockType">
               {{ unlockLabel(it.unlockType) }}
@@ -121,12 +102,19 @@
             <text class="card-title">{{ it.title }}</text>
             <view class="card-foot">
               <text class="pill" :class="'u-' + it.unlockType">{{ it.category }}</text>
-              <text class="foot-num">{{ formatViews(it.views) }}人领</text>
+              <text class="foot-num">{{ formatViews(it.views) }} 次领取</text>
             </view>
           </view>
         </view>
       </view>
     </view>
+
+    <!-- 原生模板广告：只有配了 unit-id 才渲染，加载失败自动隐藏 -->
+    <!-- #ifdef MP-WEIXIN -->
+    <view v-if="nativeUnitId" class="native-ad">
+      <ad-custom :unit-id="nativeUnitId" ad-intervals="30" @error="onAdError"></ad-custom>
+    </view>
+    <!-- #endif -->
 
     <view v-if="!filtered.length && !loading" class="empty">
       <text class="empty-title">这个分类还没有内容</text>
@@ -134,40 +122,49 @@
     </view>
 
     <view class="footer-note">
-      全部内容免费领取，不需要付费。本站仅聚合网盘分享信息，不存储、不上传任何文件。
+      部分资料需观看视频广告。链接来自第三方网盘，请自行核实内容与权利归属。
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { onShareAppMessage, onShareTimeline, onShow } from "@dcloudio/uni-app";
-import { fetchCourses } from "../../api/courses";
+import { onLoad, onShareAppMessage, onShareTimeline, onShow } from "@dcloudio/uni-app";
+import { loadCatalog } from "../../api/courses";
+import { categoryShare, decodeParam, reportFlow, SHARE_COVER } from "../../utils/miniappFlow";
 import {
   coverHeadline,
   coverStyle,
   FALLBACK_CATEGORIES,
-  FALLBACK_COURSES,
+  enabledFallbackCourses,
   formatViews,
   UNLOCK_LABEL,
-  UNLOCK_TABS,
   type CourseCategory,
   type CourseItem,
   type UnlockType,
 } from "../../config/courses.data";
 import { useClientConfig } from "../../composables/useClientConfig";
+import { resolveAssetUrl } from "../../utils/assetUrl";
 
 const ALL = "全部";
-const CACHE_KEY = "panhub.courses.cache";
+let sharedCategory = "";
 
-const { getEffectiveApiBase } = useClientConfig();
+const { getEffectiveApiBase, clientConfig } = useClientConfig();
+
+/** 原生模板广告：没配 unit-id 或加载失败时整块不占位 */
+const adBroken = ref(false);
+const nativeUnitId = computed(() =>
+  adBroken.value ? "" : clientConfig.value.ads.weixinNativeUnitId || ""
+);
+
+function onAdError() {
+  adBroken.value = true;
+}
 
 const keyword = ref("");
-const activeUnlock = ref<UnlockType | "all">("all");
 const activeCat = ref(ALL);
-const categories = ref<CourseCategory[]>([...FALLBACK_CATEGORIES]);
-const items = ref<CourseItem[]>([...FALLBACK_COURSES]);
-const source = ref<"remote" | "fallback">("fallback");
+const categories = ref<CourseCategory[]>([...FALLBACK_CATEGORIES.filter((c) => c.enabled)]);
+const items = ref<CourseItem[]>([...enabledFallbackCourses()]);
 const loading = ref(true);
 
 const catList = computed<CourseCategory[]>(() => [
@@ -175,13 +172,9 @@ const catList = computed<CourseCategory[]>(() => [
   ...categories.value,
 ]);
 
-const sourceLabel = computed(() =>
-  source.value === "remote" ? "每日更新" : "离线内容"
-);
+const activeCategoryId = computed(() => "channel-" + catList.value.findIndex((c) => c.name === activeCat.value));
 
-const heroSub = computed(() =>
-  source.value === "remote" ? "每日更新 · 全部免费领取" : "精选副业与技能资料 · 全部免费"
-);
+const heroSub = computed(() => items.value.length + " 份资料 · " + categories.value.length + " 个分类");
 
 const freeCount = computed(
   () => items.value.filter((x) => x.unlockType === "free").length
@@ -195,13 +188,14 @@ const totalViews = computed(() => {
 const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   return items.value.filter((it) => {
-    if (activeUnlock.value !== "all" && it.unlockType !== activeUnlock.value) return false;
     if (activeCat.value !== ALL && it.category !== activeCat.value) return false;
     if (!kw) return true;
     const hay = `${it.title} ${it.desc} ${(it.tags || []).join(" ")} ${it.category}`.toLowerCase();
     return hay.includes(kw);
   });
 });
+
+const sectionMeta = computed(() => filtered.value.length + " 份");
 
 /** 双列分配：按顺序奇偶分，保证两列数量接近 */
 const colLeft = computed(() => filtered.value.filter((_, i) => i % 2 === 0));
@@ -221,41 +215,43 @@ function unlockLabel(t: UnlockType): string {
 }
 
 function openItem(it: CourseItem) {
+  reportFlow("category", "pick_tap");
   uni.navigateTo({
     url: `/pages/course/detail?id=${encodeURIComponent(it.id)}`,
   });
 }
 
-onShareAppMessage(() => ({
-  title: "精品资源库 · 副业 / 技能 / 英语启蒙，全部免费领",
-  path: "/pages/discover/index",
-}));
+onLoad((query) => {
+  if (query?.from === "category") {
+    sharedCategory = decodeParam(query.cat);
+    reportFlow("category", "share_open");
+  }
+});
 
-onShareTimeline(() => ({
-  title: "精品资源库 · 全部免费领取，每天更新",
-}));
+function shareCurrent() {
+  reportFlow("category", "share_intent");
+  return categoryShare(activeCat.value === ALL ? "" : activeCat.value);
+}
+
+onShareAppMessage(() => {
+  const { title, path } = shareCurrent();
+  return { title, path, imageUrl: SHARE_COVER };
+});
+
+onShareTimeline(() => {
+  const { title, query } = shareCurrent();
+  return { title, query, imageUrl: SHARE_COVER };
+});
 
 async function load() {
   loading.value = true;
   try {
-    const res = await fetchCourses(getEffectiveApiBase());
-    if (res.items.length) {
-      items.value = res.items;
-      categories.value = res.categories;
-      source.value = res.source;
-      if (
-        activeCat.value !== ALL &&
-        !res.categories.some((c) => c.name === activeCat.value)
-      ) {
-        activeCat.value = ALL;
-      }
-      // 写一份缓存给详情页秒开用
-      try {
-        uni.setStorageSync(CACHE_KEY, res.items);
-      } catch {
-        /* 存储满了也不影响主流程 */
-      }
-    }
+    const res = await loadCatalog(getEffectiveApiBase());
+    items.value = res.items;
+    categories.value = res.categories.filter((c) => c.enabled);
+    const desired = sharedCategory || activeCat.value;
+    sharedCategory = "";
+    activeCat.value = categories.value.some((c) => c.name === desired) ? desired : ALL;
   } finally {
     loading.value = false;
   }
@@ -277,7 +273,7 @@ onShow(() => {
 /* ===== 顶部 ===== */
 .hero {
   position: relative;
-  padding: 18px 16px 44px;
+  padding: 18px 16px 40px;
   background: linear-gradient(150deg, #1b1b23 0%, #2b2b35 58%, #3a3226 100%);
   overflow: hidden;
 }
@@ -307,18 +303,16 @@ onShow(() => {
   font-size: 21px;
   font-weight: 800;
   color: #f6efe0;
-  letter-spacing: 1px;
 }
 .hero-sub {
   font-size: 11.5px;
   color: rgba(246, 239, 224, 0.58);
-  letter-spacing: 0.4px;
 }
 .share-btn {
   margin: 0;
   padding: 0;
-  width: 66px;
-  height: 28px;
+  width: 88px;
+  height: 36px;
   line-height: 1;
   box-sizing: border-box;
   display: flex;
@@ -346,7 +340,7 @@ onShow(() => {
   position: relative;
   display: flex;
   align-items: center;
-  margin-top: 16px;
+  margin-top: 13px;
   gap: 14px;
 }
 .hero-stat {
@@ -373,79 +367,43 @@ onShow(() => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 38px;
-  margin-top: 16px;
-  padding: 0 13px;
-  border-radius: 19px;
-  background: rgba(255, 255, 255, 0.94);
+  gap: 6px;
+  height: 30px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.9);
 }
 .search-icon {
-  font-size: 13px;
-  opacity: 0.5;
+  font-size: 12px;
+  opacity: 0.45;
 }
 .search-input {
   flex: 1;
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: #1f2937;
 }
 .ph {
   color: #9ca3af;
-  font-size: 13.5px;
+  font-size: 12.5px;
 }
 .search-clear {
-  font-size: 12px;
+  font-size: 11px;
   color: #9ca3af;
-  padding: 4px;
+  padding: 3px;
 }
 
 /* ===== 筛选面板 ===== */
 .panel {
   position: relative;
   margin: -30px 12px 0;
-  padding: 10px 0 6px;
+  padding: 12px 0 9px;
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 10px 26px rgba(24, 24, 32, 0.09);
 }
-.unlock-tabs {
-  white-space: nowrap;
-}
-.unlock-inner {
-  display: flex;
-  padding: 0 8px;
-}
-.unlock {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 0;
-  position: relative;
-}
-.unlock-ico {
-  font-size: 16px;
-  line-height: 1;
-  filter: grayscale(0.35);
-  opacity: 0.7;
-}
-.unlock.on .unlock-ico {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.08);
-}
-.unlock-txt {
-  font-size: 11px;
-  color: #8b8f99;
-}
-.unlock-txt.on {
-  color: #1b1b23;
-  font-weight: 700;
-}
-
 .cats {
-  margin-top: 8px;
+  margin-top: 2px;
   white-space: nowrap;
 }
 .cats-inner {
@@ -455,28 +413,31 @@ onShow(() => {
 .cat {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 10px;
-  margin-right: 5px;
-  border-radius: 11px;
-  background: #f4f5f8;
+  gap: 4px;
+  padding: 7px 13px;
+  margin-right: 7px;
+  border-radius: 14px;
+  background: #f2f3f7;
+  border: 1px solid transparent;
   flex-shrink: 0;
 }
 .cat-ico {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 .cat-txt {
-  font-size: 11.5px;
-  color: #6b7280;
+  font-size: 12.5px;
+  color: #5a6270;
+  font-weight: 500;
 }
 .cat.on {
   background: linear-gradient(135deg, #c9a961, #b3904c);
+  box-shadow: 0 4px 10px rgba(201, 169, 97, 0.34);
 }
 .cat.on .cat-txt {
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ===== 区块标题 ===== */
@@ -522,7 +483,7 @@ onShow(() => {
   min-width: 0;
 }
 
-.card {
+.course-card {
   background: #ffffff;
   border-radius: 13px;
   overflow: hidden;
@@ -550,7 +511,6 @@ onShow(() => {
   color: rgba(255, 255, 255, 0.96);
   line-height: 1.35;
   text-align: center;
-  letter-spacing: 0.5px;
   z-index: 1;
 }
 .cover-badge {
@@ -652,5 +612,12 @@ onShow(() => {
   color: #9ca3af;
   line-height: 1.65;
   text-align: center;
+}
+
+/* 原生模板广告块 */
+.native-ad {
+  margin: 14px 12px 0;
+  border-radius: 14px;
+  overflow: hidden;
 }
 </style>

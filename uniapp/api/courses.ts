@@ -1,7 +1,7 @@
 import { apiRequest } from "../utils/request";
 import {
   FALLBACK_CATEGORIES,
-  FALLBACK_COURSES,
+  enabledFallbackCourses,
   normalizeCategories,
   type CourseCategory,
   type CourseItem,
@@ -37,17 +37,41 @@ export async function fetchCourses(apiBase: string): Promise<CoursesResult> {
       timeoutMs: 8000,
     });
     const data = res?.data?.data;
-    if (data && Array.isArray(data.items) && data.items.length) {
+    if (data && Array.isArray(data.items)) {
       return {
         categories: normalizeCategories(data.categories ?? data.categoryNames),
         items: data.items as CourseItem[],
         source: "remote",
       };
     }
-    return { categories: FALLBACK_CATEGORIES, items: FALLBACK_COURSES, source: "fallback" };
+    return { categories: FALLBACK_CATEGORIES, items: enabledFallbackCourses(), source: "fallback" };
   } catch {
-    return { categories: FALLBACK_CATEGORIES, items: FALLBACK_COURSES, source: "fallback" };
+    return { categories: FALLBACK_CATEGORIES, items: enabledFallbackCourses(), source: "fallback" };
   }
+}
+
+export const COURSE_CACHE = "panhub.courses.cache";
+let catalog: { base: string; until: number; request: Promise<CoursesResult> } | undefined;
+
+/** 首页和精品页共享一次请求。服务端返回空列表也要清掉旧推荐。 */
+export function loadCatalog(base: string): Promise<CoursesResult> {
+  if (catalog?.base === base && catalog.until > Date.now()) return catalog.request;
+  const request = fetchCourses(base).then((res) => {
+    if (catalog?.request === request) {
+      if (res.source === "remote") {
+        try {
+          uni.setStorageSync(COURSE_CACHE, res.items);
+        } catch {
+          // 详情页仍可从接口获取数据。
+        }
+      } else {
+        catalog = undefined;
+      }
+    }
+    return res;
+  });
+  catalog = { base, until: Date.now() + 60000, request };
+  return request;
 }
 
 /** 单条详情（分享进入、没有列表缓存时用），失败返回 null 由页面回落到本地兜底 */

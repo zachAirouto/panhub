@@ -38,12 +38,16 @@
     </view>
 
     <view class="card">
-      <text class="section-title">当前生效（前 8 条）</text>
-      <view v-for="it in preview" :key="it.url" class="res-row" @click="copy(it.url)">
+      <text class="section-title">精选链接</text>
+      <text v-if="needsAd && preview.length" class="section-desc">看完一次广告，{{ REWARD_MINUTES }} 分钟内可连续复制清单链接</text>
+      <view v-for="it in preview" :key="it.url" class="res-row">
         <text class="res-tag">{{ (it.tags && it.tags[0]) || "精选" }}</text>
         <text class="res-title">{{ it.title }}</text>
+        <button class="copy-link" :disabled="!!copyingKey" @click="copyItem(it.url)">
+          {{ copyingKey === it.url ? "处理中…" : copiedKey === it.url ? "已复制" : needsAd ? "看广告复制" : "复制链接" }}
+        </button>
       </view>
-      <text v-if="preview.length === 0" class="empty">暂无资源，先在上面粘贴清单导入吧</text>
+      <text v-if="preview.length === 0" class="empty">清单暂时为空</text>
     </view>
 
     <view class="footer-note">
@@ -54,6 +58,9 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useClientConfig } from "../../../composables/useClientConfig";
+import { REWARD_MINUTES, useLinkCopy } from "../../../composables/useLinkReward";
+import { SHARE_COVER } from "../../../utils/miniappFlow";
 import { onShareAppMessage, onShareTimeline, onShow } from "@dcloudio/uni-app";
 import {
   getDisplayableMyResources,
@@ -65,6 +72,10 @@ import {
 
 type ResourceRow = ReturnType<typeof getDisplayableMyResources>[number];
 
+const { clientConfig } = useClientConfig();
+const { needsAd, preload, copyItem, copiedKey, copyingKey } = useLinkCopy(
+  "resources", () => clientConfig.value.ads.weixinRewardUnitId
+);
 const stats = ref(getMyResourceStats());
 const safeMode = ref(getSafeMode());
 const preview = ref<ResourceRow[]>([]);
@@ -75,6 +86,7 @@ function refresh() {
   safeMode.value = getSafeMode();
   remoteMeta.value = getRemoteMeta();
   preview.value = getDisplayableMyResources().slice(0, 8);
+  if (preview.value.length) preload();
 }
 
 onShow(refresh);
@@ -84,20 +96,14 @@ function onSafeChange(e: any) {
   refresh();
 }
 
-function copy(url: string) {
-  if (!url) return;
-  uni.setClipboardData({
-    data: url,
-     success: () => uni.showToast({ title: "已复制链接", icon: "success", duration: 1000 }),
-  });
-}
-
 onShareAppMessage(() => ({
-  title: "我的资源清单 · 盘搜",
+  title: "精选资料清单 · 盘搜",
+  imageUrl: SHARE_COVER,
   path: "/pages/mine/resources/index",
 }));
 onShareTimeline(() => ({
-  title: "我的资源清单 · 盘搜",
+  title: "精选资料清单 · 盘搜",
+  imageUrl: SHARE_COVER,
 }));
 </script>
 
@@ -265,8 +271,21 @@ onShareTimeline(() => ({
   background: rgba(245, 158, 11, 0.14);
   color: #b45309;
   font-size: 20rpx;
+  max-width: 20%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.copy-link {
+  flex: none;
+  margin: 0;
+  padding: 0 10px;
+  line-height: 40px;
+  background: #087c58;
+  color: white;
+  font-size: 13px;
+}
 .res-title {
   flex: 1;
   min-width: 0;

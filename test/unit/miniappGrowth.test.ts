@@ -4,7 +4,7 @@ import { categoryShare, decodeParam, searchShare, shareableTerm } from "../../un
 import { FALLBACK_COURSES } from "../../uniapp/config/courses.data";
 
 describe("首页精品", () => {
-  it("推荐优先，排除下架和无法领取的资料，按日轮换", () => {
+  it("精选优先，排除下架和无法领取的资料，同一分类去重", () => {
     const entries = ["技能", "技能", "学习", "办公", "其他"].map((category, i) => ({
       ...FALLBACK_COURSES[0]!, id: String(i), featured: i < 4, category, status: 1, hasNetdisk: true,
     }));
@@ -13,9 +13,20 @@ describe("首页精品", () => {
     expect(a).toHaveLength(3);
     expect(new Set(a.map((it) => it.category))).toEqual(new Set(["技能", "学习", "办公"]));
     expect(a.every((it) => it.hasNetdisk && it.status === 1)).toBe(true);
+    // 精选满 3 条后完全由后台控制，同一天内和跨天都保持稳定
     expect(featuredCourses(entries, new Date(2026, 11, 14, 23))).toEqual(a);
-    expect(featuredCourses(entries, new Date(2026, 11, 15))).not.toEqual(a);
+    expect(featuredCourses(entries, new Date(2026, 11, 15))).toEqual(a);
     expect(featuredCourses([])).toEqual([]);
+  });
+
+  it("精选不足 3 条时按日轮换补位", () => {
+    const entries = ["技能", "学习", "办公", "其他"].map((category, i) => ({
+      ...FALLBACK_COURSES[0]!, id: String(i), featured: i === 0, category, status: 1, hasNetdisk: true,
+    }));
+    const d1 = featuredCourses(entries, new Date(2026, 11, 14));
+    expect(d1).toHaveLength(3);
+    expect(d1[0]!.id).toBe("0");
+    expect(featuredCourses(entries, new Date(2026, 11, 15))).not.toEqual(d1);
   });
 
   it("推荐全是广告时仍提供一份可直接领取的资料", () => {

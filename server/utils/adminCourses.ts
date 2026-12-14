@@ -77,6 +77,8 @@ export interface CourseItem {
   tags: string[];
   /** 是否在首页主推位 */
   featured?: boolean;
+  /** 是否在所属频道内置顶（置顶的排在频道最前，其次才看 sort） */
+  pinned?: boolean;
   /** 1 上架，0 下架 */
   status: number;
   sort?: number;
@@ -310,6 +312,7 @@ export function normalizeCourse(input: unknown): CourseRecord | null {
     views: Math.max(0, Math.round(num(raw.views, 0))),
     tags,
     featured: raw.featured === true || raw.featured === "true" || raw.featured === 1,
+    pinned: raw.pinned === true || raw.pinned === "true" || raw.pinned === 1,
     status: num(raw.status, 1) === 0 ? 0 : 1,
     sort: Math.round(num(raw.sort, 999)),
     price: Math.max(0, Math.round(num(raw.price, 0))) || undefined,
@@ -333,28 +336,31 @@ export function publicCategories(file: CoursesFile): CourseCategory[] {
     .sort((a, b) => a.sort - b.sort);
 }
 
-/** 前台可见条目：只上架，且所属频道处于开启状态；按 featured 优先 + sort + 浏览量排序 */
+/**
+ * 展示顺序：置顶 → 首页推荐 → sort → 浏览量。
+ *
+ * 置顶和 sort 是两个维度：后台「置顶」用于把某条钉在频道最前，
+ * 「上移/下移」只改 sort。两者都相同时才按浏览量兜底。
+ */
+export function compareCourseOrder(a: CourseItem, b: CourseItem): number {
+  if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+  if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+  const sa = a.sort ?? 999;
+  const sb = b.sort ?? 999;
+  if (sa !== sb) return sa - sb;
+  return b.views - a.views;
+}
+
+/** 前台可见条目：只上架，且所属频道处于开启状态；按置顶 + featured + sort + 浏览量排序 */
 export function publicCourses(file: CoursesFile): CourseItem[] {
   const open = new Set(publicCategories(file).map((c) => c.name));
   return file.items
     .filter((x) => x.status === 1 && open.has(x.category))
-    .sort((a, b) => {
-      if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-      const sa = a.sort ?? 999;
-      const sb = b.sort ?? 999;
-      if (sa !== sb) return sa - sb;
-      return b.views - a.views;
-    })
+    .sort(compareCourseOrder)
     .map(maskCourse);
 }
 
 /** 后台可见条目：包含网盘明文，用于编辑 */
 export function adminCourses(file: CoursesFile): CourseRecord[] {
-  return [...file.items].sort((a, b) => {
-    if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-    const sa = a.sort ?? 999;
-    const sb = b.sort ?? 999;
-    if (sa !== sb) return sa - sb;
-    return b.views - a.views;
-  });
+  return [...file.items].sort(compareCourseOrder);
 }

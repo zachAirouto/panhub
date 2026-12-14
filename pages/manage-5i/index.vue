@@ -134,7 +134,8 @@
               <th style="width: 92px">解锁方式</th>
               <th style="width: 108px">网盘</th>
               <th style="width: 72px">领取</th>
-              <th style="width: 68px">推荐</th>
+              <th style="width: 68px">精选</th>
+              <th style="width: 96px">排序</th>
               <th style="width: 76px">状态</th>
               <th style="width: 170px">操作</th>
             </tr>
@@ -170,8 +171,29 @@
                 <input
                   type="checkbox"
                   :checked="!!it.featured"
+                  :title="it.featured ? '取消精选（不会出现在首页今日精品）' : '加入首页今日精品'"
                   @change="toggleFeatured(it)"
                 />
+              </td>
+              <td class="sort-cell">
+                <button
+                  class="sbtn"
+                  :disabled="!canMove(it, -1)"
+                  title="在该频道内上移一位"
+                  @click="moveItem(it, -1)"
+                >↑</button>
+                <button
+                  class="sbtn"
+                  :disabled="!canMove(it, 1)"
+                  title="在该频道内下移一位"
+                  @click="moveItem(it, 1)"
+                >↓</button>
+                <button
+                  class="sbtn pin"
+                  :class="{ on: it.pinned }"
+                  :title="it.pinned ? '取消置顶' : '置顶到该频道最前'"
+                  @click="togglePin(it)"
+                >📌</button>
               </td>
               <td>
                 <span class="status" :class="it.status === 1 ? 'on' : 'off'">
@@ -187,7 +209,7 @@
               </td>
             </tr>
             <tr v-if="!filtered.length">
-              <td colspan="9" class="empty">
+              <td colspan="10" class="empty">
                 当前条件下没有资源{{ offlineCount && !showDisabled ? `（还有 ${offlineCount} 条已下架被隐藏）` : "" }}
               </td>
             </tr>
@@ -480,6 +502,8 @@ interface CourseItem {
   views: number;
   tags: string[];
   featured?: boolean;
+  /** 是否在所属频道内置顶 */
+  pinned?: boolean;
   status: number;
   sort?: number;
 }
@@ -661,15 +685,84 @@ const filterCat = ref("");
 /** 默认隐藏已下架（status !== 1），勾选后显示 */
 const showDisabled = ref(false);
 
+/**
+ * 列表展示顺序：置顶 → 精选 → sort → 浏览量。
+ * 与 server/utils/adminCourses.ts 的 compareCourseOrder 保持一致，
+ * 这样后台看到的就是小程序里的顺序。
+ */
+function compareOrder(a: CourseItem, b: CourseItem): number {
+  if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+  if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+  const sa = a.sort ?? 999;
+  const sb = b.sort ?? 999;
+  if (sa !== sb) return sa - sb;
+  return b.views - a.views;
+}
+
 const filtered = computed(() => {
   const kw = q.value.trim().toLowerCase();
-  return items.value.filter((x) => {
+  const list = items.value.filter((x) => {
     if (!showDisabled.value && Number(x.status) !== 1) return false;
     if (filterCat.value && x.category !== filterCat.value) return false;
     if (!kw) return true;
     return `${x.title} ${x.category} ${x.tags.join(" ")}`.toLowerCase().includes(kw);
   });
+  // filter 产出的是新数组，排序不会打乱 items 本身
+  return list.sort(compareOrder);
 });
+
+/** 同频道的上架资源，按展示顺序排好；下架条目不参与排序 */
+function orderIndexOf(it: CourseItem) {
+  const list = items.value
+    .filter((x) => x.category === it.category && Number(x.status) === 1)
+    .sort(compareOrder);
+  return { list, idx: list.findIndex((x) => x.id === it.id) };
+}
+
+function canMove(it: CourseItem, dir: -1 | 1): boolean {
+  const { list, idx } = orderIndexOf(it);
+  const j = idx + dir;
+  return idx >= 0 && j >= 0 && j < list.length;
+}
+
+/** 把该频道所有上架资源按当前顺序重编号为 1..N */
+function renumberCategory(name: string) {
+  const list = items.value
+    .filter((x) => x.category === name && Number(x.status) === 1)
+    .sort(compareOrder);
+  list.forEach((x, i) => {
+    x.sort = i + 1;
+  });
+}
+
+/**
+ * 上移 / 下移一位。
+ * 置顶和精选按「位置槽」一起交换，所以点一次一定会移动一格，
+ * 不会出现「点了没反应」（因为跨过置顶边界时标记会被带过去）。
+ */
+function moveItem(it: CourseItem, dir: -1 | 1) {
+  const { list, idx } = orderIndexOf(it);
+  const j = idx + dir;
+  if (idx < 0 || j < 0 || j >= list.length) return;
+  const a = list[idx]!;
+  const b = list[j]!;
+  const fa = { pinned: !!a.pinned, featured: !!a.featured };
+  const fb = { pinned: !!b.pinned, featured: !!b.featured };
+  a.pinned = fb.pinned;
+  a.featured = fb.featured;
+  b.pinned = fa.pinned;
+  b.featured = fa.featured;
+  renumberCategory(it.category);
+  dirty.value = true;
+}
+
+/** 置顶 / 取消置顶：置顶的永远排在该频道最前 */
+function togglePin(it: CourseItem) {
+  it.pinned = !it.pinned;
+  if (it.pinned) it.sort = 0;
+  renumberCategory(it.category);
+  dirty.value = true;
+}
 
 /** 每个频道下的资源数（含已下架，用于筛选条上的计数） */
 function catCount(name: string): number {
@@ -1143,6 +1236,7 @@ function applyEdit() {
     views: Math.max(0, Number(form.views) || 0),
     tags,
     featured: form.featured,
+    pinned: realIdx >= 0 ? !!items.value[realIdx]?.pinned : false,
     status: Number(form.status) === 0 ? 0 : 1,
     sort: realIdx >= 0 ? items.value[realIdx]?.sort : 999,
   };
@@ -1473,6 +1567,7 @@ tr.row-off .cell-title {
 }
 .table {
   width: 100%;
+  min-width: 1040px;
   border-collapse: collapse;
   background: #ffffff;
   border-radius: 12px;
@@ -1667,6 +1762,42 @@ tr.row-off .cell-title {
 }
 .link.danger {
   color: #dc2626;
+}
+.sort-cell {
+  white-space: nowrap;
+}
+.sbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  padding: 0;
+  border: 1px solid #e2e5f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #4b5563;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sbtn:hover:not(:disabled) {
+  border-color: #c9cffa;
+  color: #4338ca;
+}
+.sbtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.sbtn.pin {
+  font-size: 12px;
+  filter: grayscale(1);
+}
+.sbtn.pin.on {
+  background: #fff7e6;
+  border-color: #f0c26b;
+  filter: none;
 }
 .empty {
   text-align: center;

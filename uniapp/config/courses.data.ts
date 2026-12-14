@@ -48,6 +48,8 @@ export interface CourseItem {
   views: number;
   tags: string[];
   featured?: boolean;
+  /** 是否在所属频道内置顶 */
+  pinned?: boolean;
   status: number;
   sort?: number;
 }

@@ -73,7 +73,8 @@
       <view class="col">
         <view v-for="it in colLeft" :key="it.id" class="course-card" @click="openItem(it)">
           <view class="card-cover" :style="coverStyle(it.cover) + ';' + coverHeight(it)">
-            <image v-if="it.coverUrl" class="cover-img" :src="resolveAssetUrl(it.coverUrl)" mode="aspectFill" />
+            <image v-if="it.coverUrl && !missingImages[it.id]" class="cover-img" :src="resolveAssetUrl(it.coverUrl)"
+              mode="aspectFill" @error="missingImages[it.id] = true" />
             <text v-else class="cover-headline">{{ coverHeadline(it.title) }}</text>
             <view class="cover-badge" :class="'u-' + it.unlockType">
               {{ unlockLabel(it.unlockType) }}
@@ -92,7 +93,8 @@
       <view class="col">
         <view v-for="it in colRight" :key="it.id" class="course-card" @click="openItem(it)">
           <view class="card-cover" :style="coverStyle(it.cover) + ';' + coverHeight(it)">
-            <image v-if="it.coverUrl" class="cover-img" :src="resolveAssetUrl(it.coverUrl)" mode="aspectFill" />
+            <image v-if="it.coverUrl && !missingImages[it.id]" class="cover-img" :src="resolveAssetUrl(it.coverUrl)"
+              mode="aspectFill" @error="missingImages[it.id] = true" />
             <text v-else class="cover-headline">{{ coverHeadline(it.title) }}</text>
             <view class="cover-badge" :class="'u-' + it.unlockType">
               {{ unlockLabel(it.unlockType) }}
@@ -160,6 +162,9 @@ const nativeUnitId = computed(() =>
 function onAdError() {
   adBroken.value = true;
 }
+
+/** 封面加载失败的条目：退回渐变底 + 标题，别让卡片留一片空白 */
+const missingImages = ref<Record<string, boolean>>({});
 
 const keyword = ref("");
 const activeCat = ref(ALL);

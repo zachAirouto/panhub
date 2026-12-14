@@ -9,7 +9,8 @@
     <template v-else>
       <!-- 封面 -->
       <view class="hero" :style="coverStyle(item.cover)">
-        <image v-if="item.coverUrl" class="hero-img" :src="resolveAssetUrl(item.coverUrl)" mode="aspectFill" />
+        <image v-if="item.coverUrl && !heroBroken" class="hero-img" :src="resolveAssetUrl(item.coverUrl)"
+          mode="aspectFill" @error="heroBroken = true" />
         <template v-else>
           <text class="hero-headline">{{ coverHeadline(item.title) }}</text>
           <text class="hero-cat">{{ item.category }}</text>
@@ -69,10 +70,11 @@
             <view v-for="r in related" :key="r.id" class="rel-item" @click="openRelated(r.id)">
               <view class="rel-cover" :style="coverStyle(r.cover)">
                 <image
-                  v-if="r.coverUrl"
+                  v-if="r.coverUrl && !missingImages[r.id]"
                   class="rel-img"
                   :src="resolveAssetUrl(r.coverUrl)"
-                  mode="aspectFill" />
+                  mode="aspectFill"
+                  @error="missingImages[r.id] = true" />
                 <text v-else class="rel-head">{{ coverHeadline(r.title) }}</text>
               </view>
               <view class="rel-body">
@@ -171,6 +173,9 @@ import { resolveAssetUrl } from "../../utils/assetUrl";
 const { getEffectiveApiBase, clientConfig } = useClientConfig();
 
 const item = ref<CourseItem | null>(null);
+/** 封面/推荐位图片加载失败：退回渐变底 + 标题，避免出现一块空白 */
+const heroBroken = ref(false);
+const missingImages = ref<Record<string, boolean>>({});
 const loading = ref(true);
 const busy = ref(false);
 const got = ref(false);

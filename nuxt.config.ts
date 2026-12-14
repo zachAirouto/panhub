@@ -132,6 +132,10 @@ export default defineNuxtConfig({
     "/api/search": { swr: false, cache: false, cors: true },
     // 图片代理不做 SWR，避免错误响应被缓存
     "/api/img": { swr: false, cache: false, cors: true },
+    // 后台上传的封面：文件名是内容哈希，响应自己带 immutable 强缓存，客户端/微信端会长期复用。
+    // **不能**再套 /** 的 SWR：上传完成的瞬间前端就会预览，这时读到的空响应会被缓存一小时，
+    // 小程序里就表现为「后台换了封面，前台一直是旧的/空白」。
+    "/uploads/**": { swr: false, cache: false },
     // SEO 落地页：服务端渲染真实结果，缓存 1 小时，避免爬虫反复触发上游请求
     "/s/**": { swr: 3600 },
     // 后台页不进索引

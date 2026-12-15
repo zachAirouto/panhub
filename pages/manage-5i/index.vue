@@ -47,7 +47,7 @@
         <div class="ch-head">
           <strong>频道管理</strong>
           <span class="ch-hint">
-            ↑↓ 调顺序 · 「关闭」后前台立即看不到这个频道和它下面的资源（数据保留）· 改名会同步迁移资源 · 保存全部后生效
+            ↑↓ 调整顺序，分别选择网站和小程序的展示频道，保存全部后生效。
           </span>
         </div>
 
@@ -56,7 +56,8 @@
             v-for="(c, i) in categories"
             :key="c.id"
             class="ch-row"
-            :class="{ off: !c.enabled }"
+            :class="{ off: !c.enabled && !c.webEnabled }"
+            @input="dirty = true"
           >
             <input v-model="c.icon" class="ch-icon" maxlength="2" title="图标" />
             <input v-model="c.name" class="input ch-name" maxlength="10" />
@@ -66,9 +67,10 @@
               maxlength="40"
               placeholder="副标题（可留空）"
             />
+            <label class="ch-web"><input v-model="c.webEnabled" type="checkbox" @change="dirty = true"> 网站展示</label>
             <span class="ch-count">{{ countOf(c.name) }} 条</span>
             <span class="ch-state" :class="c.enabled ? 'on' : 'off'">
-              {{ c.enabled ? "展示中" : "已关闭" }}
+              {{ c.enabled ? "小程序已开" : "小程序已关" }}
             </span>
             <div class="ch-ops">
               <button class="link" :disabled="i === 0" @click="moveCategory(i, -1)">↑</button>
@@ -101,6 +103,43 @@
         </div>
       </section>
 
+      <!-- 热词统计：看用户实际在搜什么，用于选题与置顶决策 -->
+      <section class="hot-panel">
+        <div class="ch-head">
+          <strong>搜索热词</strong>
+          <span class="ch-hint">
+            网页端热搜排行（按搜索次数）+ 小程序最近搜索（按时间）。热词来自用户真实搜索，可作为选题与置顶参考。
+          </span>
+          <button class="btn" :disabled="hotLoading" @click="loadHotWords">
+            {{ hotLoading ? "刷新中…" : "刷新热词" }}
+          </button>
+        </div>
+        <div class="hot-grid">
+          <div class="hot-col">
+            <div class="hot-title">🔥 热搜排行（网页端 · 热度分）</div>
+            <ol v-if="hotWords.length" class="hot-list">
+              <li v-for="(h, i) in hotWords" :key="h.term + i">
+                <span class="hot-rank" :class="{ top3: i < 3 }">{{ i + 1 }}</span>
+                <span class="hot-term">{{ h.term }}</span>
+                <span class="hot-num">{{ h.score }}</span>
+              </li>
+            </ol>
+            <p v-else class="hot-empty">暂无数据（网页端产生搜索后自动记录）</p>
+          </div>
+          <div class="hot-col">
+            <div class="hot-title">🕒 最近搜索（小程序 · 按时间）</div>
+            <ol v-if="recentWords.length" class="hot-list">
+              <li v-for="(h, i) in recentWords" :key="h.term + i">
+                <span class="hot-rank">{{ i + 1 }}</span>
+                <span class="hot-term">{{ h.term }}</span>
+                <span class="hot-num">{{ hotTime(h.lastSearched) }}</span>
+              </li>
+            </ol>
+            <p v-else class="hot-empty">暂无数据（小程序产生搜索后自动记录）</p>
+          </div>
+        </div>
+      </section>
+
       <!-- 列表筛选 -->
       <div class="list-bar">
         <div class="pills">
@@ -111,7 +150,7 @@
             v-for="c in categories"
             :key="c.id"
             class="pill"
-            :class="{ on: filterCat === c.name, dim: !c.enabled }"
+            :class="{ on: filterCat === c.name, dim: !c.enabled && !c.webEnabled }"
             @click="filterCat = c.name"
           >
             {{ c.name }}<span class="n">{{ catCount(c.name) }}</span>
@@ -510,6 +549,7 @@ interface CourseItem {
 
 /** 频道：对应前台的一个分类 tab */
 interface Category {
+  webEnabled?: boolean;
   id: string;
   name: string;
   icon: string;
@@ -568,6 +608,38 @@ const token = ref("");
 const tokenInput = ref("");
 const err = ref("");
 const busy = ref(false);
+
+/** 搜索热词：网页端热搜排行 + 小程序最近搜索 */
+interface HotTerm { term: string; score?: number; lastSearched?: number }
+const hotWords = ref<HotTerm[]>([]);
+const recentWords = ref<HotTerm[]>([]);
+const hotLoading = ref(false);
+
+function hotTime(ts?: number): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  const now = Date.now();
+  const diff = now - ts;
+  if (diff < 3600_000) return `${Math.max(1, Math.floor(diff / 60_000))} 分钟前`;
+  if (diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+async function loadHotWords() {
+  hotLoading.value = true;
+  try {
+    const [hotRes, recentRes] = await Promise.all([
+      $fetch<any>("/api/hot-searches?limit=20"),
+      $fetch<any>("/api/recent-searches?limit=20"),
+    ]);
+    hotWords.value = Array.isArray(hotRes?.data?.hotSearches) ? hotRes.data.hotSearches : [];
+    recentWords.value = Array.isArray(recentRes?.data?.terms) ? recentRes.data.terms : [];
+  } catch {
+    // 热词是辅助信息，失败不影响后台主功能
+  } finally {
+    hotLoading.value = false;
+  }
+}
 const dirty = ref(false);
 const savedAt = ref("");
 const q = ref("");
@@ -752,7 +824,8 @@ function moveItem(it: CourseItem, dir: -1 | 1) {
   a.featured = fb.featured;
   b.pinned = fa.pinned;
   b.featured = fa.featured;
-  renumberCategory(it.category);
+  [list[idx], list[j]] = [b, a];
+  list.forEach((item, index) => { item.sort = index + 1; });
   dirty.value = true;
 }
 
@@ -820,6 +893,7 @@ function normalizeCats(raw: unknown): Category[] {
         icon: String(x.icon || "📁"),
         desc: String(x.desc || ""),
         enabled: x.enabled !== false,
+        webEnabled: x.webEnabled === true,
         sort: Number(x.sort) || i + 1,
       };
     })
@@ -849,6 +923,8 @@ async function reload() {
     savedAt.value = data.updatedAt
       ? new Date(data.updatedAt).toLocaleString("zh-CN")
       : "";
+    // 热词是辅助面板，失败静默，不阻塞后台主功能
+    if (!hotWords.value.length) loadHotWords();
   } catch (e: any) {
     if (String(e?.statusCode || e?.status || "").includes("401")) {
       err.value = "令牌已失效，请重新登录";
@@ -877,6 +953,7 @@ async function saveAll() {
     icon: c.icon,
     desc: c.desc,
     enabled: c.enabled,
+    webEnabled: !!c.webEnabled,
     sort: i + 1,
   }));
 
@@ -2053,5 +2130,86 @@ tr.row-off .cell-title {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 6px;
+}
+
+/* 搜索热词面板 */
+.hot-panel {
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.hot-panel .ch-head {
+  margin-bottom: 12px;
+}
+.hot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.hot-col {
+  min-width: 0;
+}
+.hot-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+.hot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.hot-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 5px 8px;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+.hot-rank {
+  flex: 0 0 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+}
+.hot-rank.top3 {
+  background: #fef3c7;
+  color: #b45309;
+}
+.hot-term {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1f2937;
+}
+.hot-num {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.hot-empty {
+  font-size: 12.5px;
+  color: #9ca3af;
+  margin: 4px 0;
+}
+@media (max-width: 720px) {
+  .hot-grid { grid-template-columns: 1fr; }
 }
 </style>

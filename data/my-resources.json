@@ -1,6 +1,39 @@
 {
-  "version": 2,
+  "version": 4,
+  "updatedAt": 1797323498636,
   "items": [
+    {
+      "title": "男士个人形象班VIP课程",
+      "url": "https://pan.quark.cn/s/ae9d81e4d07e",
+      "platform": "quark",
+      "tags": [
+        "男士成长"
+      ]
+    },
+    {
+      "title": "壮腰固肾功22讲，系统调理腰膝与精气神",
+      "url": "https://pan.quark.cn/s/82062772e9ec",
+      "platform": "quark",
+      "tags": [
+        "男士成长"
+      ]
+    },
+    {
+      "title": "男士训练精华珍藏版",
+      "url": "https://pan.quark.cn/s/f3c2a78c40fe",
+      "platform": "quark",
+      "tags": [
+        "男士成长"
+      ]
+    },
+    {
+      "title": "男人延时训练课",
+      "url": "https://pan.baidu.com/s/1x9I6LuurS2l6cKY375H3eg?pwd=iw48",
+      "platform": "baidu",
+      "tags": [
+        "男士成长"
+      ]
+    },
     {
       "title": "全科启蒙英语数学逻辑",
       "url": "https://pan.quark.cn/s/7f9a892fe45d",
@@ -1391,6 +1424,361 @@
       "platform": "baidu",
       "tags": [
         "精选"
+      ]
+    },
+    {
+      "title": "子非鱼 开悟1.0：这个世界只尊重强者（8节）",
+      "url": "https://pan.baidu.com/s/1o8C6DuHV1S0Bah5YtAGmSQ?pwd=a17p",
+      "platform": "baidu",
+      "tags": [
+        "男士成长",
+        "认知",
+        "成长"
+      ]
+    },
+    {
+      "title": "儿童早教视频合集",
+      "url": "https://pan.baidu.com/s/1iLMPvbJmM4M81hJJMAo_dA?pwd=ka8u",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "早教",
+        "儿童"
+      ]
+    },
+    {
+      "title": "老喻 决策算法100讲",
+      "url": "https://pan.baidu.com/s/1qn2rxzGTABDaqcnWkq3iog?pwd=5zkt",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "决策",
+        "思维"
+      ]
+    },
+    {
+      "title": "得到 课程合集",
+      "url": "https://pan.baidu.com/s/1wFkpEJ8GwuXTfz8gsXi53A?pwd=r3jx",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "得到",
+        "合集"
+      ]
+    },
+    {
+      "title": "NestJS 从拔高到精通：大型复杂业务架构落地（36章）",
+      "url": "https://pan.baidu.com/s/1t-LRGbCcwE9EjsnWkSnMSA?pwd=y05f",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "NestJS",
+        "后端"
+      ]
+    },
+    {
+      "title": "快刀广播站等 商业评论合集",
+      "url": "https://pan.baidu.com/s/1fyCidGTBaCuaHHioDiGqmA?pwd=jnbu",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "商业",
+        "评论"
+      ]
+    },
+    {
+      "title": "AI电影制作实操课：个人就能做电影",
+      "url": "https://pan.baidu.com/s/1jVCy0c-HrkVOCCpNEugE-w?pwd=2482",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "AI",
+        "电影"
+      ]
+    },
+    {
+      "title": "超写实3D人物角色高级课程",
+      "url": "https://pan.baidu.com/s/1T17DuN7daDDK2VYNImivgA?pwd=4qnv",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "3D",
+        "建模"
+      ]
+    },
+    {
+      "title": "CTF夺旗全套视频教程",
+      "url": "https://pan.baidu.com/s/13JusDwSEUFkTcWOgyJgukA?pwd=fq4p",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "CTF",
+        "安全"
+      ]
+    },
+    {
+      "title": "吴彦祖英语课",
+      "url": "https://pan.baidu.com/s/1BZ_X2SRtF2vGK4SgwoqoGQ?pwd=m4fc",
+      "platform": "baidu",
+      "tags": [
+        "英语启蒙",
+        "英语",
+        "口语"
+      ]
+    },
+    {
+      "title": "蒋文华 博弈论50讲",
+      "url": "https://pan.baidu.com/s/1Gmxb-ErRkiExvHgTE8JKOA?pwd=4qxf",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "博弈论",
+        "思维"
+      ]
+    },
+    {
+      "title": "马江博 政经参考",
+      "url": "https://pan.baidu.com/s/1UEDLrbfGkc3-azIjHNBg2g?pwd=tree",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "经济",
+        "政策"
+      ]
+    },
+    {
+      "title": "徐弃郁 全球智库报告解读（2024-2025）",
+      "url": "https://pan.baidu.com/s/1h1dNpF12D7bvamXuV8hElw?pwd=eyj2",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "智库",
+        "国际"
+      ]
+    },
+    {
+      "title": "孙轶飞 医学文明300讲",
+      "url": "https://pan.baidu.com/s/1zHXQOr_LUY_slehNef1Ww?pwd=9t30",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "医学",
+        "历史"
+      ]
+    },
+    {
+      "title": "施展 中国史纲·空间篇",
+      "url": "https://pan.baidu.com/s/1_IrXNodXPvZYb0rLgpx86g?pwd=scte",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "历史",
+        "地理"
+      ]
+    },
+    {
+      "title": "全球史高级研修班",
+      "url": "https://pan.baidu.com/s/1eaEBJVSZdjDhDlQXupBBWw?pwd=u8y3",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "全球史",
+        "文明"
+      ]
+    },
+    {
+      "title": "熊太行 关系攻略2",
+      "url": "https://pan.baidu.com/s/1rhjpoF7lBS7lTn5rF65oXw?pwd=geua",
+      "platform": "baidu",
+      "tags": [
+        "男士成长",
+        "人际",
+        "沟通"
+      ]
+    },
+    {
+      "title": "刘勃讲中国史",
+      "url": "https://pan.baidu.com/s/1LKxErZndI5S-bTslj0o7HA?pwd=fg89",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "历史",
+        "中国史"
+      ]
+    },
+    {
+      "title": "樊登读书2025年（更新中）",
+      "url": "https://pan.baidu.com/s/1K2-4VkGO9AwAH6PD6lozVQ?pwd=mcgy",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "读书",
+        "樊登"
+      ]
+    },
+    {
+      "title": "何刚 投资参考2024-2025",
+      "url": "https://pan.baidu.com/s/1Z2O0wBPICCoP6rlLiGj8tg?pwd=hsbm",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "投资",
+        "理财"
+      ]
+    },
+    {
+      "title": "清华DeepSeek电子书教程",
+      "url": "https://pan.baidu.com/s/1QQr6NPADZ_D-xScsco8F8Q?pwd=gqpe",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "DeepSeek",
+        "AI"
+      ]
+    },
+    {
+      "title": "AI作图全能班",
+      "url": "https://pan.baidu.com/s/1FTo3qeXNGiQbLMY9dtWMoA?pwd=e7eh",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "AI",
+        "作图"
+      ]
+    },
+    {
+      "title": "逃离死工资：快速实现0-30万财富积累（完结）",
+      "url": "https://pan.baidu.com/s/1JaH8vUsADGX4sRVOZBxypg?pwd=4rd2",
+      "platform": "baidu",
+      "tags": [
+        "副业变现",
+        "副业",
+        "财富"
+      ]
+    },
+    {
+      "title": "AI人工智能实用课：普通人逆袭的机会",
+      "url": "https://pan.baidu.com/s/1hGCb9K87uxdQOOZ5WPzOWw?pwd=m7st",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶",
+        "AI",
+        "实用"
+      ]
+    },
+    {
+      "title": "施琪嘉 中年危机：你能否在这个年龄遇到最好的时代",
+      "url": "https://pan.baidu.com/s/16oqxaJmncmxVOFZtvKXNHw?pwd=d9kt",
+      "platform": "baidu",
+      "tags": [
+        "男士成长",
+        "心理",
+        "中年"
+      ]
+    },
+    {
+      "title": "DEDAO2021.01 得到课程合集",
+      "url": "https://pan.baidu.com/s/136ZXZXUq6cn-RTmL0Nfbrw?pwd=1zkg",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "得到",
+        "合集"
+      ]
+    },
+    {
+      "title": "陶思璇 积极情绪的力量 精读班",
+      "url": "https://pan.baidu.com/s/1DGGdfFmd61Nzhu0aBku2DQ?pwd=xthz",
+      "platform": "baidu",
+      "tags": [
+        "男士成长",
+        "心理",
+        "精读"
+      ]
+    },
+    {
+      "title": "可转债课程",
+      "url": "https://pan.baidu.com/s/1lm0idetDKsVl0n-lV6PFqg?pwd=6pq7",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "可转债",
+        "理财"
+      ]
+    },
+    {
+      "title": "卢俊购房私藏技巧",
+      "url": "https://pan.baidu.com/s/1c4ToqLJYIHC-Q6NanjYRbg?pwd=ndhp",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "购房",
+        "实操"
+      ]
+    },
+    {
+      "title": "股票入门到精通课程",
+      "url": "https://pan.baidu.com/s/1-zsNohaH7Kg9ksFPcme3eg?pwd=p5yb",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "股票",
+        "入门"
+      ]
+    },
+    {
+      "title": "家庭理财（简七）",
+      "url": "https://pan.baidu.com/s/108N4M0zHVfKht5YQDXo9Xg?pwd=hkef",
+      "platform": "baidu",
+      "tags": [
+        "学习资料",
+        "理财",
+        "家庭"
+      ]
+    },
+    {
+      "title": "成真 瞬间自信+成熟自信的秘诀",
+      "url": "https://pan.baidu.com/s/1rtXzMBoDQK55_8we1Pwfrw?pwd=uxbu",
+      "platform": "baidu",
+      "tags": [
+        "男士成长",
+        "自信",
+        "心理"
+      ]
+    },
+    {
+      "title": "0基础短视频图文带货实战提升班",
+      "url": "https://pan.baidu.com/s/1IFgERVhrB2kbDKtlVoPTpQ?pwd=6f7k",
+      "platform": "baidu",
+      "tags": [
+        "副业变现",
+        "资源分享"
+      ]
+    },
+    {
+      "title": "ChatGPT变现大师班",
+      "url": "https://pan.baidu.com/s/1SwM7AaZzjB3caVwVEgT0CA?pwd=gmzq",
+      "platform": "baidu",
+      "tags": [
+        "副业变现",
+        "资源分享"
+      ]
+    },
+    {
+      "title": "ChatGPT老板实战训练营",
+      "url": "https://pan.baidu.com/s/1taOuxeDfwSqspdNh4uie_Q?pwd=srv9",
+      "platform": "baidu",
+      "tags": [
+        "副业变现",
+        "资源分享"
+      ]
+    },
+    {
+      "title": "2026漫剧教程大合集",
+      "url": "https://pan.baidu.com/s/13odV_nTDBjpUwts2zC0LSQ?pwd=nrf2",
+      "platform": "baidu",
+      "tags": [
+        "技能进阶"
       ]
     }
   ]

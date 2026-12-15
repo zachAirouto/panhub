@@ -114,6 +114,7 @@ export interface CourseCategory {
   desc: string;
   /** 是否在前台展示，false = 整个频道下架 */
   enabled: boolean;
+  webEnabled?: boolean;
   /** 排序，越小越靠前 */
   sort: number;
 }
@@ -202,6 +203,7 @@ export function normalizeCategory(input: unknown, index = 0): CourseCategory | n
     icon: str(raw.icon, 4) || CATEGORY_ICON_HINTS[name] || "📁",
     desc: str(raw.desc, 60),
     enabled: !(raw.enabled === false || raw.enabled === 0 || raw.enabled === "false"),
+    webEnabled: raw.webEnabled === true,
     sort: Math.round(num(raw.sort, index + 1)),
   };
 }
@@ -323,9 +325,29 @@ export function normalizeCourse(input: unknown): CourseRecord | null {
 }
 
 /** 剔掉网盘明文，前台只能看到「有没有链接」，拿不到地址 */
+/**
+ * 封面 URL 的缓存版本位。
+ *
+ * 2026-12 之前 /uploads/* 被全局 SWR 缓存包着，上传瞬间的空响应（2 字节 `{}`）
+ * 被浏览器/微信按 immutable 存了一年，服务端修好后老客户端也不会再去要图。
+ * 这里统一加个版本参数换一批新 URL，旧坏缓存自然失效。
+ * 换图时文件名本身是内容哈希，不需要每次改这个值。
+ */
+const COVER_REV = 2;
+
+function versionedCover(url: unknown): string {
+  const u = String(url || "").trim();
+  if (!u.startsWith("/uploads/")) return u;
+  return u.includes("?") ? u : `${u}?v=${COVER_REV}`;
+}
+
 export function maskCourse(item: CourseRecord): CourseItem {
   const { netdiskUrl, netdiskCode, ...rest } = item;
-  return { ...rest, hasNetdisk: !!netdiskUrl };
+  return {
+    ...rest,
+    coverUrl: versionedCover(rest.coverUrl),
+    hasNetdisk: !!netdiskUrl,
+  };
 }
 
 /** 前台可见分类：只给开着的，按 sort 排序 */

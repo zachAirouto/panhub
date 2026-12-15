@@ -115,6 +115,10 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    "/": { swr: false, cache: false, headers: { "Cache-Control": "no-store" } },
+    "/channels": { swr: false, cache: false, headers: { "Cache-Control": "no-store" } },
+    "/channels/**": { swr: false, cache: false, headers: { "Cache-Control": "no-store" } },
+    "/api/web-channels": { swr: false, cache: false },
     // 本地开发：允许跨域访问 API（uniapp H5 dev server 等）
     "/api/**": { cors: true },
     // 热搜接口不缓存，否则 POST 写入后 GET 仍返回旧数据
@@ -136,6 +140,9 @@ export default defineNuxtConfig({
     // **不能**再套 /** 的 SWR：上传完成的瞬间前端就会预览，这时读到的空响应会被缓存一小时，
     // 小程序里就表现为「后台换了封面，前台一直是旧的/空白」。
     "/uploads/**": { swr: false, cache: false },
+    // 最近搜索 / 资源清单：写入后要立刻读到，不能被 /** 的 SWR 包一层
+    "/api/recent-searches": { swr: false, cache: false, cors: true },
+    "/api/my-resources": { swr: false, cache: false, cors: true },
     // SEO 落地页：服务端渲染真实结果，缓存 1 小时，避免爬虫反复触发上游请求
     "/s/**": { swr: 3600 },
     // 后台页不进索引

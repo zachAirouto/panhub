@@ -128,10 +128,12 @@
         "pagePath": "pages/discover/index",
         "text": "精品"
       },
+      // #ifndef MP-WEIXIN
       {
         "pagePath": "pages/tools/index",
         "text": "工具"
       },
+      // #endif
       {
         "pagePath": "pages/mine/index",
         "text": "我的"

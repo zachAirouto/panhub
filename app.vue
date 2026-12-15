@@ -14,6 +14,11 @@
           <span class="brand-mark" aria-hidden="true">5i</span>
           <span class="brand-text">5i分享</span>
         </NuxtLink>
+        <div class="site-sections" aria-label="站点栏目">
+          <a href="/#disk-search">网盘搜索</a>
+          <NuxtLink to="/channels/">精选频道</NuxtLink>
+          <a href="/tvbox/">TvBox 电视</a>
+        </div>
         <div class="nav-actions">
           <!-- GitHub 链接 -->
           <a
@@ -92,9 +97,7 @@
     </ClientOnly>
 
     <!-- 常驻扫码入口（全站悬浮，右下角） -->
-    <ClientOnly>
-      <QrFloating />
-    </ClientOnly>
+    <QrFloating v-if="!isAdminPage" :key="route.path" />
 
     <!-- Toast 通知 -->
     <div v-if="toast.show" class="toast" :class="toast.type" role="status" aria-live="polite">
@@ -117,6 +120,7 @@ import { ALL_PLUGIN_NAMES } from "./config/plugins";
 import channelsConfig from "~/config/channels.json";
 
 const route = useRoute();
+useHead({ link: [{ rel: "stylesheet", href: "/channel-shell-v1.css" }] });
 /** 后台管理页使用独立布局：不渲染主站导航、背景装饰与页脚 */
 const isAdminPage = computed(() => route.path.startsWith("/manage-"));
 
@@ -404,6 +408,17 @@ button {
 }
 
 /* 品牌标识 */
+.site-sections { display:flex; align-items:center; gap:6px }
+.site-sections a { color:var(--text-primary); padding:9px 11px; text-decoration:none; font-size:14px; font-weight:700; white-space:nowrap }
+.site-sections a:hover,.site-sections a:focus-visible { text-decoration:underline }
+.site-sections a[href^="/channels"] { background:#263f39; color:#fff; border-radius:6px }
+@media(max-width:700px){
+  .nav { flex-wrap:wrap; row-gap:3px!important }
+  .site-sections { order:3; flex-basis:100%; justify-content:space-between }
+  .site-sections a { text-align:center; flex:1; padding:7px 3px }
+}
+:global(#disk-search) { scroll-margin-top:130px }
+
 .brand {
   display: flex;
   align-items: center;

@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#0a0a0e">
     <link rel="icon" href="data:,">
     <title>TvBox 资源导航 | MCTD</title>
+    <link rel="stylesheet" href="/channel-shell-v1.css">
     <style>
       :root {
         color-scheme: dark;
@@ -662,6 +663,20 @@
           transition-duration: 0.01ms !important;
         }
       }
+      .tv-nav { display:flex; gap:4px; align-items:center }
+      .tv-nav a { color:var(--text); padding:8px 10px; font-size:14px; font-weight:700; text-decoration:none }
+      .tv-nav [aria-current] { color:var(--accent-strong); background:var(--accent-soft); border-radius:6px }
+      .tv-nav a:hover { text-decoration:underline }
+      .intro-search { display:block; margin:18px 0 12px }
+      .intro-search .search-input { border-color:var(--accent); height:48px }
+      .page-shell { padding-top:32px }
+      @media(max-width:560px){
+        .brand-copy { display:none }
+        .header-inner { gap:4px }
+        .tv-nav a { padding:8px 5px; font-size:13px }
+        .category-tabs { gap:2px }
+        .category-tab { flex-wrap:wrap; font-size:12px }
+      }
     </style>
   </head>
   <body>
@@ -674,7 +689,9 @@
             <span class="brand-subtitle">资源工具箱</span>
           </span>
         </a>
-        <a class="back-link" href="/">返回主站</a>
+        <nav class="tv-nav" aria-label="站点栏目">
+          <a href="/#disk-search">网盘搜索</a><a href="/channels/">精选频道</a><a href="/tvbox/" aria-current="page">TvBox 电视</a>
+        </nav>
       </div>
     </header>
 
@@ -682,6 +699,9 @@
       <section class="intro" aria-labelledby="page-title">
         <p class="eyebrow">TVBOX RESOURCE DIRECTORY</p>
         <h1 id="page-title">TvBox 资源导航</h1>
+        <label class="search-field intro-search">
+          <input class="search-input" id="search-input" type="search" aria-label="搜索 TvBox 资源" placeholder="搜索 TvBox 接口、直播源或软件" autocomplete="off">
+        </label>
         <p class="intro-copy">接口配置与直播源从公开仓库整理，可一键复制；软件安装包已全部换成网盘分享，点卡片直接跳转下载。</p>
         <div class="notice" role="note">
           <span class="notice-mark" aria-hidden="true">i</span>
@@ -691,7 +711,10 @@
 
       <section class="directory" aria-labelledby="directory-title">
         <div class="category-tabs" id="category-tabs" role="tablist" aria-label="资源分类">
-          <button class="category-tab" type="button" role="tab" aria-selected="true" data-category="config">
+          <button class="category-tab" type="button" role="tab" aria-selected="true" data-category="all">
+            <span>全部</span><span class="category-count" data-count="all">0</span>
+          </button>
+          <button class="category-tab" type="button" role="tab" aria-selected="false" data-category="config">
             <span>接口配置</span>
             <span class="category-count" data-count="config">0</span>
           </button>
@@ -706,15 +729,8 @@
         </div>
 
         <div class="section-heading">
-          <h2 class="section-title" id="directory-title">接口配置</h2>
+          <h2 class="section-title" id="directory-title">全部资源</h2>
           <p class="result-count" id="result-count" aria-live="polite">正在读取资源...</p>
-        </div>
-
-        <div class="controls">
-          <label class="search-field">
-            <span hidden>搜索接口源</span>
-            <input class="search-input" id="search-input" type="search" placeholder="搜索源名称或说明" autocomplete="off">
-          </label>
         </div>
 
         <div class="card-grid" id="card-grid" aria-live="polite">
@@ -733,6 +749,13 @@
     </footer>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <details class="wx-dock" open>
+      <summary><span>微信扫码</span><small class="wx-fold">收起</small><small class="wx-expand">展开</small></summary>
+      <div class="wx-codes">
+        <figure><img src="/miniprogram-qr.jpg" width="104" height="104" alt="盘搜小能手小程序码"><figcaption>盘搜小能手</figcaption></figure>
+        <figure><img src="/wechat-qr.jpg" width="104" height="104" alt="5i分享公众号二维码"><figcaption>5i分享公众号</figcaption></figure>
+      </div>
+    </details>
 
     <script>
       (() => {
@@ -745,11 +768,12 @@
         const toast = document.querySelector("#toast");
 
         let sources = [];
-        let activeCategory = "config";
+        let activeCategory = "all";
         let visibleLimit = 48;
         let toastTimer;
 
         const categoryLabels = {
+          all: "全部资源",
           config: "接口配置",
           live: "直播源",
           software: "软件下载",
@@ -837,8 +861,8 @@
         const render = () => {
           const keyword = search.value.trim().toLowerCase();
           const filtered = sources.filter((source) => {
-            const searchable = [source.name, source.note, source.url, source.repo].join(" ").toLowerCase();
-            return source.category === activeCategory && searchable.includes(keyword);
+            const searchable = [source.name, source.note, source.url, source.repo, categoryLabels[source.category]].join(" ").toLowerCase();
+            return (activeCategory === "all" || source.category === activeCategory) && searchable.includes(keyword);
           });
           const visible = filtered.slice(0, visibleLimit);
 
@@ -864,7 +888,7 @@
         const updateCategoryCounts = () => {
           Object.keys(categoryLabels).forEach((category) => {
             const target = categoryTabs.querySelector('[data-count="' + category + '"]');
-            target.textContent = sources.filter((source) => source.category === category).length;
+            target.textContent = category === "all" ? sources.length : sources.filter((source) => source.category === category).length;
           });
         };
 
@@ -877,8 +901,7 @@
           if (!tab) return;
           activeCategory = tab.dataset.category;
           visibleLimit = 48;
-          search.value = "";
-          search.placeholder = activeCategory === "software" ? "搜索软件名称或说明" : "搜索源名称或仓库";
+          search.placeholder = activeCategory === "all" ? "搜索 TvBox 接口、直播源或软件" : "搜索" + categoryLabels[activeCategory];
           categoryTabs.querySelectorAll("[data-category]").forEach((item) => {
             item.setAttribute("aria-selected", String(item === tab));
           });

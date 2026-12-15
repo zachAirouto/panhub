@@ -1,0 +1,57 @@
+.wx-dock {
+  position:fixed; right:14px; bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index:120; max-width:calc(100vw - 22px); color:#22262a; background:#fff;
+  border:1px solid #d5ccbb; border-radius:8px; box-shadow:0 5px 24px #18182026;
+  font:600 13px/1.4 system-ui,sans-serif;
+}
+.wx-dock summary { cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:40px; padding:6px 10px; list-style:none }
+.wx-dock summary::-webkit-details-marker { display:none }
+.wx-dock small { color:#626366; font-size:11px }
+.wx-dock[open] .wx-expand,.wx-dock:not([open]) .wx-fold { display:none }
+.wx-codes { display:flex; gap:9px; padding:0 9px 8px }
+.wx-codes figure { margin:0; text-align:center }
+.wx-codes img { display:block; width:104px; height:104px; object-fit:contain; background:#fff }
+.wx-codes figcaption { color:#333; margin-top:2px; font-size:11px }
+body:has(.wx-dock[open]) { padding-bottom:180px }
+@media(max-width:700px) {
+  .wx-dock { right:6px; bottom:calc(5px + env(safe-area-inset-bottom,0px)) }
+  .wx-dock summary { min-height:30px; padding:4px 7px }
+  .wx-codes { gap:3px; padding:0 4px 4px }
+  .wx-codes img { width:72px; height:72px }
+  body:has(.wx-dock[open]) { padding-bottom:130px }
+}
+
+.catalog .men-heading ~ ul {
+  gap: 12px 18px;
+}
+.catalog .men-heading ~ ul li .entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 18px 14px;
+}
+.catalog .men-heading ~ ul .entry strong {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.catalog .men-heading ~ ul .entry span {
+  margin-top: auto;
+  padding-top: 5px;
+}
+.catalog .men-heading ~ .catalog-controls:has(input:placeholder-shown) ~ ul li:nth-child(-n+4) {
+  border: 1px solid var(--border-medium);
+  border-top: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-primary);
+}
+.catalog .men-heading ~ .catalog-controls:has(input:placeholder-shown) ~ ul li:nth-child(-n+4) strong {
+  font-size: 26px;
+}
+@media (max-width: 640px) {
+  .catalog .men-heading ~ ul .entry strong { font-size: 20px }
+  .catalog .men-heading ~ .catalog-controls:has(input:placeholder-shown) ~ ul li:nth-child(-n+4) strong { font-size: 22px }
+}

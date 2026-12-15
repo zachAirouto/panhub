@@ -1,5 +1,6 @@
 <template>
   <div class="home">
+    <ChannelSpotlight v-if="!searched" />
     <!-- 英雄区域 + 热门搜索 -->
     <div class="hero-row">
       <div class="hero-noise" aria-hidden="true" />
@@ -29,6 +30,7 @@
 
     <!-- 搜索框 -->
     <SearchBox
+      id="disk-search"
       v-model="kw"
       :loading="searchState.loading"
       :paused="searchState.paused"
@@ -113,6 +115,23 @@
         </div>
       </div>
     </div>
+
+    <!-- 自有资源优先：先搜到自己的链接 -->
+    <section v-if="ownResults.length" class="own-section" aria-label="精选资源">
+      <div class="own-head">
+        <h2>⭐ 精选资源</h2>
+        <span>来自 5i分享 自有资源库</span>
+      </div>
+      <ul class="own-list">
+        <li v-for="(it, i) in ownResults" :key="it.url + i">
+          <a :href="it.url" target="_blank" rel="noopener noreferrer">
+            <strong>{{ it.title }}</strong>
+            <span>{{ platformName(it.platform) }}<template v-if="it.code"> · 提取码 {{ it.code }}</template> ↗</span>
+            <p v-if="it.desc">{{ it.desc }}</p>
+          </a>
+        </li>
+      </ul>
+    </section>
 
     <!-- 搜索结果 -->
     <section v-if="hasResults" class="results-section">
@@ -286,6 +305,28 @@ const { settings, loadSettings } = useSettings();
 const auth = useAuth();
 const requestUnlock = inject<(onSuccess?: () => void) => void>("requestUnlock");
 
+interface OwnResult {
+  title: string;
+  platform: string;
+  url: string;
+  code: string;
+  desc: string;
+  source: string;
+}
+/** 自有资源优先：搜索时先命中用户自己的网盘链接 */
+const ownResults = ref<OwnResult[]>([]);
+async function loadOwnResources(keyword: string) {
+  try {
+    const r = await $fetch<{ code: number; data: { items: OwnResult[] } }>(
+      `${apiBase}/own-search`,
+      { query: { kw: keyword } }
+    );
+    ownResults.value = r?.code === 0 ? r.data?.items || [] : [];
+  } catch {
+    ownResults.value = [];
+  }
+}
+
 // 获取搜索选项（使用最新的用户设置）
 function getSearchOptions() {
   return {
@@ -315,6 +356,8 @@ async function doSearch() {
   loadSettings();
   const keyword = kw.value.trim();
   recordHotSearch(keyword);
+  // 自有资源在第三方结果之前到达，用户先看到自己的链接
+  await loadOwnResources(keyword);
   await performSearch({
     ...getSearchOptions(),
     onAuthRequired: requestUnlock ?? undefined,
@@ -1302,5 +1345,68 @@ function visibleSorted(items: any[]) {
     animation: none;
     opacity: 0.7;
   }
+}
+
+/* 自有资源优先区块 */
+.own-section {
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-medium, #3a3a3a);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 197, 95, 0.08), rgba(245, 197, 95, 0.02));
+}
+.own-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.own-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-primary, #f2f2f2);
+}
+.own-head span {
+  font-size: 12px;
+  color: var(--text-secondary, #999);
+}
+.own-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.own-list li {
+  border-bottom: 1px solid var(--border-light, #2a2a2a);
+}
+.own-list a {
+  display: grid;
+  gap: 6px;
+  padding: 11px 2px;
+  color: var(--text-primary, #f2f2f2);
+  text-decoration: none;
+}
+.own-list a:hover strong {
+  text-decoration: underline;
+}
+.own-list strong {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.own-list span {
+  color: var(--text-secondary, #999);
+  font-size: 12px;
+}
+.own-list p {
+  margin: 0;
+  color: var(--text-secondary, #999);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .own-list { grid-template-columns: 1fr; }
 }
 </style>

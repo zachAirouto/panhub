@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, getQuery, setHeader } from "h3";
 import { getOrCreateSearchService } from "../../core/services";
+import { searchOwnResources } from "../../utils/ownSearch";
 
 /**
  * SEO 落地页数据接口 /api/seo/landing?kw=xxx
@@ -149,6 +150,31 @@ export default defineEventHandler(async (event) => {
     };
   } catch {
     // 上游失败不影响页面渲染，返回空结果由页面降级处理
+  }
+
+  // 自有资源置顶：用户主动搜索时先看到自己的网盘链接（第三方失败时也照常展示）
+  try {
+    const own = await searchOwnResources(kw, 8);
+    if (own.length) {
+      const ownItems: LandingItem[] = own.map((o) => ({
+        title: o.title,
+        platform: o.platform,
+        url: o.url,
+        password: o.code,
+        note: o.source,
+        datetime: "",
+        source: o.source,
+      }));
+      const ownUrls = new Set(ownItems.map((x) => x.url));
+      const rest = data.items.filter((x) => !ownUrls.has(x.url));
+      data.items = [...ownItems, ...rest].slice(0, MAX_ITEMS);
+      data.total += own.length;
+      for (const o of own) {
+        data.platforms[o.platform] = (data.platforms[o.platform] || 0) + 1;
+      }
+    }
+  } catch {
+    // 自有资源读取失败不影响第三方结果
   }
 
   if (cache.size >= MAX_CACHE) {

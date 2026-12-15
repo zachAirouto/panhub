@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
       .sort(compareCourseOrder)
       .map(item => ({
         id: item.id, title: item.title, desc: item.desc, tags: item.tags,
+        pinned: !!item.pinned,
         platform: NETDISK_LABELS[item.netdiskType],
         url: item.unlockType === "free" ? publicShare(item.netdiskUrl, item.netdiskCode) : "",
         code: item.unlockType === "free" ? item.netdiskCode : "",

@@ -6,7 +6,7 @@
       <p v-if="active?.slug === 'men'">想改善第一印象，可以先看形象课；想练出自信，可以从思维、情绪和人际关系入手。</p>
     </header>
     <nav class="channel-tabs" aria-label="筛选资源频道">
-      <NuxtLink to="/channels/" :aria-current="!active ? 'page' : undefined">全部</NuxtLink>
+      <NuxtLink to="/channels/all" :aria-current="showAll ? 'page' : undefined">全部</NuxtLink>
       <NuxtLink v-for="channel in data" :key="channel.slug" :to="'/channels/' + channel.slug" :aria-current="active === channel ? 'page' : undefined">{{ channel.name }}</NuxtLink>
     </nav>
     <div class="catalog-controls">
@@ -33,14 +33,24 @@ import { useWebChannels } from "~/composables/useWebChannels";
 
 const route = useRoute();
 const { data, error, refresh } = await useWebChannels();
-const active = computed(() => data.value?.find(channel => channel.slug === route.params.channel));
-if (!error.value && route.params.channel && !active.value) {
+// 默认进入「副业变现」频道；/channels/all 才展示全部，置顶资源排最前
+const DEFAULT_SLUG = "side";
+const slug = computed(() => {
+  const raw = route.params.channel;
+  return !raw || raw === "all" ? (raw === "all" ? "all" : DEFAULT_SLUG) : String(raw);
+});
+const showAll = computed(() => slug.value === "all");
+const active = computed(() => showAll.value ? undefined : data.value?.find(channel => channel.slug === slug.value));
+if (!error.value && route.params.channel && route.params.channel !== "all" && !active.value) {
   throw createError({ statusCode: 404, statusMessage: "Channel not found" });
 }
 const term = ref("");
 watch(() => route.params.channel, () => { term.value = ""; });
 const results = computed(() => {
-  const items = active.value?.items ?? (route.params.channel ? [] : data.value?.flatMap(channel => channel.items) ?? []);
+  const items = active.value?.items
+    ?? (showAll.value
+      ? [...(data.value?.flatMap(channel => channel.items) ?? [])].sort((a, b) => Number(b.pinned) - Number(a.pinned))
+      : []);
   const query = term.value.toLowerCase();
   return items.filter(item => [item.title, item.desc, ...item.tags].join(" ").toLowerCase().includes(query));
 });

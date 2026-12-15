@@ -54,7 +54,92 @@ const results = computed(() => {
   const query = term.value.toLowerCase();
   return items.filter(item => [item.title, item.desc, ...item.tags].join(" ").toLowerCase().includes(query));
 });
-useSeoMeta({ title: () => active.value ? [active.value.name, active.value.summary].filter(Boolean).join(" · ") : "全部频道资源" });
+/* ---------- SEO：频道页是内容最实的页面，给足独立元信息 ---------- */
+const config = useRuntimeConfig();
+const siteUrl = ((config.public?.siteUrl as string) || "").replace(/\/$/, "");
+
+// canonical 归一：/channels/ 实际展示副业变现，指向 /channels/side 避免同内容多 URL
+const canonical = computed(() => {
+  if (showAll.value) return `${siteUrl}/channels/all`;
+  if (!route.params.channel) return `${siteUrl}/channels/${DEFAULT_SLUG}`;
+  return `${siteUrl}/channels/${slug.value}`;
+});
+
+// titleTemplate 已自动追加「· 5i分享」，这里不要重复写品牌名
+const seoTitle = computed(() =>
+  showAll.value
+    ? "全部频道网盘资源"
+    : active.value
+      ? `${active.value.name}网盘资源`
+      : "精选频道"
+);
+
+const seoDescription = computed(() => {
+  if (showAll.value) {
+    const total = data.value?.reduce((n, c) => n + (c.items?.length || 0), 0) ?? 0;
+    return `5i分享精选频道，聚合副业变现、技能进阶、学习资料、英语启蒙等 ${total} 份网盘资源，含夸克、百度网盘链接与提取码，持续更新。`;
+  }
+  const ch = active.value;
+  if (!ch) return `5i分享精选频道，聚合各类网盘资源，含提取码，免费领取。`;
+  const count = ch.items?.length ?? 0;
+  const summary = ch.summary ? `${ch.summary}。` : "";
+  return `${ch.name}精选网盘资源，共 ${count} 份。${summary}聚合夸克、百度、阿里云盘等平台分享链接，含提取码，可直接打开保存。`;
+});
+
+useSeoMeta({
+  title: () => seoTitle.value,
+  description: () => seoDescription.value,
+  ogTitle: () => `${seoTitle.value} · 5i分享`,
+  ogDescription: () => seoDescription.value,
+  ogType: "website",
+  ogUrl: () => canonical.value,
+  ogImage: `${siteUrl}/og.png`,
+  twitterCard: "summary_large_image",
+  twitterTitle: () => `${seoTitle.value} · 5i分享`,
+  twitterDescription: () => seoDescription.value,
+  robots: "index, follow, max-image-preview:large",
+});
+
+useHead({
+  link: computed(() => [{ rel: "canonical", href: canonical.value }]),
+  script: computed(() => [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "5i分享", item: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "精选频道", item: `${siteUrl}/channels/` },
+          ...(showAll.value ? [] : [{
+            "@type": "ListItem",
+            position: 3,
+            name: active.value?.name || "精选频道",
+            item: canonical.value,
+          }]),
+        ],
+      }),
+    },
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: showAll.value ? "全部频道网盘资源" : `${active.value?.name || ""}网盘资源`,
+        numberOfItems: results.value.length,
+        itemListElement: results.value
+          .filter((item) => item.url)
+          .slice(0, 20)
+          .map((item, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: item.title,
+            url: item.url,
+          })),
+      }),
+    },
+  ]),
+});
 </script>
 <style scoped>
 .catalog { padding-block:12px 100px }

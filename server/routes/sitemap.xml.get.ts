@@ -1,5 +1,6 @@
 import { defineEventHandler, setHeader } from "h3";
 import { getSeoKeywords } from "../utils/seoKeywords";
+import { readCourses, WEB_CHANNEL_ALIASES } from "../utils/adminCourses";
 
 /**
  * 动态站点地图 /sitemap.xml
@@ -29,6 +30,22 @@ export default defineEventHandler(async (event) => {
   const urls: { loc: string; priority: number; changefreq: string }[] = [
     { loc: `${base}/`, priority: 1.0, changefreq: "daily" },
   ];
+
+  // 精选频道页：内容最实（每页十几到几十条真实资源），优先级仅次于首页。
+  // 只收 webEnabled 的频道，slug 与 /channels/ 路由保持一致。
+  try {
+    const file = await readCourses();
+    for (const category of file.categories.filter((c) => c.webEnabled)) {
+      const slug = WEB_CHANNEL_ALIASES[category.id] || category.id;
+      urls.push({
+        loc: `${base}/channels/${slug}`,
+        priority: 0.9,
+        changefreq: "daily",
+      });
+    }
+  } catch {
+    // 频道数据异常时至少保留首页与关键词页
+  }
 
   try {
     const keywords = await getSeoKeywords();

@@ -1,6 +1,4 @@
-import { compareCourseOrder, NETDISK_LABELS, readCourses } from "../utils/adminCourses";
-
-const aliases: Record<string, string> = { cat_men: "men", cat_fuye: "side", cat_chuangye: "business" };
+import { compareCourseOrder, NETDISK_LABELS, readCourses, WEB_CHANNEL_ALIASES } from "../utils/adminCourses";
 
 function publicShare(value: string, code: string) {
   try {
@@ -17,7 +15,7 @@ export default defineEventHandler(async (event) => {
   setHeader(event, "cache-control", "no-store");
   const file = await readCourses();
   return file.categories.filter(category => category.webEnabled).map(category => ({
-    slug: aliases[category.id] || category.id,
+    slug: WEB_CHANNEL_ALIASES[category.id] || category.id,
     name: category.name,
     summary: category.desc,
     items: file.items.filter(item => item.status === 1 && item.category === category.name)

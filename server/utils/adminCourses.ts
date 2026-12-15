@@ -13,6 +13,13 @@ import { dirname, join } from "node:path";
 /** 解锁方式：限时免费 / 解锁有奖 / 分享有奖 / VIP专享 */
 export type UnlockType = "free" | "ad" | "share" | "vip";
 
+/** 频道 id → 对外 slug（网页端 /channels/{slug} 与 sitemap 共用，避免两处漂移） */
+export const WEB_CHANNEL_ALIASES: Record<string, string> = {
+  cat_men: "men",
+  cat_fuye: "side",
+  cat_chuangye: "business",
+};
+
 export const UNLOCK_TYPES: UnlockType[] = ["free", "ad", "share", "vip"];
 
 export const UNLOCK_LABELS: Record<UnlockType, string> = {

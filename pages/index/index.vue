@@ -259,7 +259,8 @@ useHead({
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${siteUrl || ""}/?q={search_term_string}`,
+            // 指向真实可被搜索引擎索引的长尾页，而非客户端渲染的首页 ?q=
+          urlTemplate: `${siteUrl || ""}/s/{search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },

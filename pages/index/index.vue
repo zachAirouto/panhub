@@ -135,6 +135,9 @@
 
     <!-- 搜索结果 -->
     <section v-if="hasResults" class="results-section">
+      <!-- 时刻③：结果区顶部，失效链接补链提示（紧凑轻量，不遮挡结果） -->
+      <FollowNudge class="expired-nudge" variant="expired" bare compact />
+
       <div class="results-grid">
         <ResultGroup
           v-for="group in groupedResults"
@@ -147,8 +150,18 @@
           :initial-visible="initialVisible"
           :can-toggle-collapse="false"
           @toggle="handleToggle(group.type)"
-          @copy="copyLink" />
+          @copy="copyLink"
+          @copycode="onCopyCode" />
       </div>
+
+      <!-- 时刻①：复制提取码后，轻量软引导（价值型文案，几秒后自动收起） -->
+      <FollowNudge
+        v-if="nudgeCopied"
+        class="copy-nudge"
+        variant="copied"
+        bare
+        dismissible
+        @close="nudgeCopied = false" />
     </section>
 
     <!-- 空状态：仅当搜索完全结束且无结果时显示，搜索进行中不显示 -->
@@ -158,6 +171,8 @@
         <h3>未找到相关资源</h3>
         <p>试试其他关键词，或检查设置中的搜索来源是否已启用</p>
       </div>
+      <!-- 时刻②：无搜索结果时，价值型软引导（求资源） -->
+      <FollowNudge class="empty-nudge" variant="empty" />
     </section>
 
     <!-- 错误提示 -->
@@ -165,6 +180,9 @@
       <span class="error-icon">⚠️</span>
       <span>{{ searchState.error }}</span>
     </section>
+
+    <!-- 时刻④：结果页底部，关键词订阅提醒（有结果时显示） -->
+    <FollowNudge v-if="hasResults" class="bottom-nudge" variant="bottom" />
 
     <!-- SEO：关键词直达链接（服务端渲染，爬虫可抓；放在豆瓣榜之前，兼顾曝光与抓取权重） -->
     <SeoChips />
@@ -183,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted, nextTick, onBeforeUnmount } from "vue";
 import { PLATFORM_INFO } from "~/config/plugins";
 
 const config = useRuntimeConfig();
@@ -305,6 +323,28 @@ const {
 const { settings, loadSettings } = useSettings();
 const auth = useAuth();
 const requestUnlock = inject<(onSuccess?: () => void) => void>("requestUnlock");
+const showToast = inject<(msg: string, type?: "info" | "success" | "error") => void>("showToast");
+
+// 时刻①：复制提取码后的价值型软引导，几秒后自动收起
+const nudgeCopied = ref(false);
+let nudgeTimer: ReturnType<typeof setTimeout> | null = null;
+async function onCopyCode(code: string) {
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast?.("提取码已复制", "success");
+  } catch {
+    showToast?.("复制失败，请手动选择提取码", "error");
+    return;
+  }
+  nudgeCopied.value = true;
+  if (nudgeTimer) clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => {
+    nudgeCopied.value = false;
+  }, 6000);
+}
+onBeforeUnmount(() => {
+  if (nudgeTimer) clearTimeout(nudgeTimer);
+});
 
 interface OwnResult {
   title: string;
@@ -965,10 +1005,28 @@ function visibleSorted(items: any[]) {
 /* 空状态 */
 .empty-state {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 48px 24px;
   animation: fadeIn 0.4s ease;
+}
+
+.empty-nudge {
+  width: min(560px, 100%);
+  margin-top: 18px;
+}
+
+.expired-nudge {
+  margin-bottom: 14px;
+}
+
+.copy-nudge {
+  margin-top: 14px;
+}
+
+.bottom-nudge {
+  margin: 24px 0 8px;
 }
 
 .empty-card {

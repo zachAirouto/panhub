@@ -17,6 +17,7 @@
         <div class="site-sections" aria-label="站点栏目">
           <a href="/#disk-search">网盘搜索</a>
           <NuxtLink to="/channels/">精选频道</NuxtLink>
+          <NuxtLink to="/guide/">使用指南</NuxtLink>
           <a href="/tvbox/">TvBox 电视</a>
         </div>
         <div class="nav-actions">
@@ -61,6 +62,8 @@
           </p>
           <div class="footer-links">
             <a href="https://github.com/zhoujianjian/panhub" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span class="dot">·</span>
+            <NuxtLink to="/guide/">使用指南</NuxtLink>
             <span class="dot">·</span>
             <a href="/admin/">资源库管理</a>
             <span class="dot">·</span>

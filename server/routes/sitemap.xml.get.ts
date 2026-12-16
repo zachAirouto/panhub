@@ -1,6 +1,7 @@
 import { defineEventHandler, setHeader } from "h3";
 import { getSeoKeywords } from "../utils/seoKeywords";
 import { readCourses, WEB_CHANNEL_ALIASES } from "../utils/adminCourses";
+import { GUIDES } from "../../config/guides";
 
 /**
  * 动态站点地图 /sitemap.xml
@@ -30,6 +31,16 @@ export default defineEventHandler(async (event) => {
   const urls: { loc: string; priority: number; changefreq: string }[] = [
     { loc: `${base}/`, priority: 1.0, changefreq: "daily" },
   ];
+
+  // 工具词 / 教程词专题页：原创教程，内容稳定，长期 SEO 流量入口。
+  urls.push({ loc: `${base}/guide/`, priority: 0.7, changefreq: "weekly" });
+  for (const g of GUIDES) {
+    urls.push({
+      loc: `${base}/guide/${g.slug}`,
+      priority: 0.75,
+      changefreq: "monthly",
+    });
+  }
 
   // 精选频道页：内容最实（每页十几到几十条真实资源），优先级仅次于首页。
   // 只收 webEnabled 的频道，slug 与 /channels/ 路由保持一致。

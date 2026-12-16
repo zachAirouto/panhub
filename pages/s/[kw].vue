@@ -62,7 +62,12 @@
           重新搜索
         </a>
       </div>
+      <!-- 时刻②：无结果时，价值型软引导（求资源） -->
+      <FollowNudge class="landing-nudge" variant="empty" />
     </section>
+
+    <!-- 时刻④：结果页底部，关键词订阅提醒 -->
+    <FollowNudge v-if="items.length" class="landing-bottom-nudge" variant="bottom" />
 
     <SeoChips :limit="18" />
   </div>
@@ -427,6 +432,15 @@ useHead({
   font-size: 14px;
   line-height: 1.7;
   color: var(--text-secondary);
+}
+
+.landing-nudge,
+.landing-bottom-nudge {
+  margin-top: 18px;
+}
+
+.landing-bottom-nudge {
+  margin-top: 22px;
 }
 
 @media (max-width: 640px) {

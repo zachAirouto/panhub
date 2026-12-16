@@ -50,14 +50,20 @@
                 {{ formatDate(r.datetime) || "时间未知" }}
               </span>
 
-              <span v-if="r.password" class="meta-tag password">
+              <button
+                v-if="r.password"
+                class="meta-tag password code-copy"
+                type="button"
+                title="点击复制提取码"
+                @click.stop="$emit('copycode', r.password)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <circle cx="12" cy="16" r="1"></circle>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
                 提取码: {{ r.password }}
-              </span>
+                <span class="code-copy__hint">复制</span>
+              </button>
             </div>
 
             <button class="copy-btn" @click.prevent="$emit('copy', r.url)" title="复制链接">
@@ -94,7 +100,7 @@ const props = defineProps<{
   initialVisible: number;
   canToggleCollapse?: boolean;
 }>();
-defineEmits(["toggle", "copy"]);
+defineEmits(["toggle", "copy", "copycode"]);
 
 const visibleItems = computed(() =>
   props.expanded ? props.items : props.items.slice(0, props.initialVisible)
@@ -358,6 +364,23 @@ function formatDate(d?: string) {
   background: rgba(16, 185, 129, 0.1);
   border-color: rgba(16, 185, 129, 0.2);
   color: var(--success);
+}
+
+.code-copy {
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.code-copy:hover {
+  border-color: var(--success);
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.code-copy__hint {
+  opacity: 0.6;
+  font-size: 10px;
+  margin-left: 2px;
 }
 
 /* 复制按钮 */

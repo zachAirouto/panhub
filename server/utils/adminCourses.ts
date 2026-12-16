@@ -15,6 +15,7 @@ export type UnlockType = "free" | "ad" | "share" | "vip";
 
 /** 频道 id → 对外 slug（网页端 /channels/{slug} 与 sitemap 共用，避免两处漂移） */
 export const WEB_CHANNEL_ALIASES: Record<string, string> = {
+  cat_ai: "ai",
   cat_men: "men",
   cat_fuye: "side",
   cat_chuangye: "business",

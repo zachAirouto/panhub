@@ -63,6 +63,12 @@
             <a href="https://github.com/zhoujianjian/panhub" target="_blank" rel="noopener noreferrer">GitHub</a>
             <span class="dot">·</span>
             <a href="/admin/">资源库管理</a>
+            <span class="dot">·</span>
+            <a
+              href="https://airouto.com/?utm_source=mctd&utm_medium=footer&utm_campaign=dev_tool"
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              title="开发者工具：Airouto API 中转">Airouto API 中转</a>
           </div>
         </div>
         <div class="footer-qr">

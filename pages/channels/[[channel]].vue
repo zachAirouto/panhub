@@ -5,6 +5,18 @@
       <h1>{{ active?.summary || active?.name || "全部频道资源" }}</h1>
       <p v-if="active?.slug === 'men'">想改善第一印象，可以先看形象课；想练出自信，可以从思维、情绪和人际关系入手。</p>
     </header>
+    <a
+      v-if="active?.slug === 'ai'"
+      class="dev-tool"
+      href="https://airouto.com/?utm_source=mctd&utm_medium=ai_channel&utm_campaign=dev_tool"
+      target="_blank"
+      rel="noopener noreferrer nofollow">
+      <span class="dev-tool__label">开发者工具</span>
+      <span class="dev-tool__body">
+        <strong>Airouto API 中转</strong>
+        <small>稳定、低延迟的 AI 模型接口中转，按量计费 · 点击了解 ↗</small>
+      </span>
+    </a>
     <nav class="channel-tabs" aria-label="筛选资源频道">
       <NuxtLink to="/channels/all" :aria-current="showAll ? 'page' : undefined">全部</NuxtLink>
       <NuxtLink v-for="channel in data" :key="channel.slug" :to="'/channels/' + channel.slug" :aria-current="active === channel ? 'page' : undefined">{{ channel.name }}</NuxtLink>
@@ -146,6 +158,12 @@ useHead({
 .catalog header { border-bottom:1px solid var(--border-medium); padding-bottom:18px }
 .catalog header p { margin:6px 0; color:var(--text-secondary); font-size:14px }
 .catalog h1 { margin:8px 0; font-size:36px; line-height:1.25 }
+.dev-tool { display:flex; align-items:center; gap:14px; margin:18px 0 4px; padding:12px 16px; border:1px solid var(--border-medium); border-radius:8px; text-decoration:none; background:var(--bg-glass, transparent) }
+.dev-tool:hover { border-color:#a88745 }
+.dev-tool__label { flex:none; padding:3px 9px; border:1px solid #a88745; border-radius:999px; color:#c9a961; font-size:12px }
+.dev-tool__body { display:flex; flex-direction:column; gap:3px; min-width:0 }
+.dev-tool__body strong { color:var(--text-primary); font-size:14px }
+.dev-tool__body small { color:var(--text-secondary); font-size:12px }
 .channel-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:22px 0 14px }
 .channel-tabs a { padding:10px 13px; color:var(--text-primary); text-decoration:none; border-radius:6px; font-size:14px }
 .channel-tabs a[aria-current=page] { background:#242526; color:#f2dca7 }

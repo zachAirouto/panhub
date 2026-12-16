@@ -16,6 +16,7 @@ import { DuoduoPlugin } from "../plugins/duoduo";
 import { MuouPlugin } from "../plugins/muou";
 import { DapansoPlugin } from "../plugins/dapanso";
 import { KkkbaPlugin } from "../plugins/kkkba";
+import { YunsoPlugin } from "../plugins/yunso";
 // import { Pan666Plugin } from "../plugins/pan666";
 import { XuexizhinanPlugin } from "../plugins/xuexizhinan";
 // import { HubanPlugin } from "../plugins/huban";
@@ -53,6 +54,8 @@ function createPluginManager(): PluginManager {
   // 第三方仓库接入源（2026-12-11）：dapanso 实测可用；kkkba 上游域名可能失效，失败时静默返回空
   registerGlobalPlugin(new DapansoPlugin());
   registerGlobalPlugin(new KkkbaPlugin());
+  // 小云搜索（2026-12-16）：移植自 fish2018/pansou，实测返回夸克直链
+  registerGlobalPlugin(new YunsoPlugin());
   // 自有索引：把自己网盘的文件清单作为一路搜索源，结果排在最前
   registerGlobalPlugin(new OwnIndexPlugin());
   registerGlobalPlugin(new NyaaPlugin());

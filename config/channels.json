@@ -90,7 +90,8 @@
     "thepiratebay",
     "duoduo",
     "xuexizhinan",
-    "nyaa"
+    "nyaa",
+    "yunso"
   ],
   "defaultConcurrency": 4,
   "pluginTimeoutMs": 5000,

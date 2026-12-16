@@ -124,6 +124,36 @@ useHead({ link: [{ rel: "stylesheet", href: "/channel-shell-v1.css" }] });
 /** 后台管理页使用独立布局：不渲染主站导航、背景装饰与页脚 */
 const isAdminPage = computed(() => route.path.startsWith("/manage-"));
 
+/**
+ * 百度统计（访问量）：只在配置了站点 ID 时注入。
+ * - 首次访问：脚本自动上报 1 次 PV
+ * - SPA 内路由切换：脚本不会重复执行，需手动 push _trackPageview
+ */
+const runtimeConfig = useRuntimeConfig();
+const tongjiId = String(runtimeConfig.public?.baiduTongjiId || "").trim();
+if (tongjiId) {
+  useHead({
+    script: [{
+      id: "baidu-tongji",
+      innerHTML: `var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?${tongjiId}";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();`,
+    }],
+  });
+  // SPA 路由切换补报 PV；首屏由脚本自动上报，跳过 initial
+  if (import.meta.client) {
+    watch(() => route.fullPath, (path, old) => {
+      if (old !== undefined && (window as any)._hmt) {
+        (window as any)._hmt.push(["_trackPageview", path]);
+      }
+    });
+  }
+}
+
 const { settings, loadSettings, saveSettings, resetToDefault } = useSettings();
 const auth = useAuth();
 const openSettings = ref(false);

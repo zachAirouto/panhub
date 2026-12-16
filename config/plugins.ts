@@ -19,6 +19,7 @@ export const ALL_PLUGIN_NAMES = [
   "susu",
   "dapanso",
   "kkkba",
+  "yunso",
 ] as const;
 
 // 源响应速度排序（快 → 慢），用于前端调度：慢源排最后，别占住并发槽位让快源排队。
@@ -38,6 +39,7 @@ export const PLUGIN_SPEED_ORDER = [
   "nyaa", // ~1158ms
   "thepiratebay", // ~1821ms
   "kkkba", // ~1906ms
+  "yunso", // ~2s（小云搜索，HTML 片段，单请求）
   "susu", // ~3665ms
 ] as const;
 

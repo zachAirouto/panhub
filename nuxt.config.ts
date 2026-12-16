@@ -175,6 +175,9 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_SITE_URL ||
         process.env.SITE_URL ||
         "https://mctd.online",
+      // 百度统计站点 ID：tongji.baidu.com 添加网站后，统计代码 hm.js? 后面的 32 位串。
+      // 留空则不注入任何统计脚本；填了才生效（改环境变量即可，无需改代码）
+      baiduTongjiId: process.env.NUXT_PUBLIC_BAIDU_TONGJI_ID || "",
       // 向前端暴露默认频道清单
       tgDefaultChannels: channelsConfig.defaultChannels,
 

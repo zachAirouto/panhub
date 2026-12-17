@@ -30,25 +30,48 @@
       <div class="landing-list__head">
         <h2>搜索结果</h2>
         <span class="landing-list__count">{{ total }} 条</span>
+        <button
+          type="button"
+          class="batch-toggle"
+          :class="{ 'is-on': batch.selectionMode.value }"
+          @click="batch.selectionMode.value ? batch.exit() : (batch.selectionMode.value = true)">
+          {{ batch.selectionMode.value ? '退出批量' : '批量复制' }}
+        </button>
       </div>
-      <ul class="landing-items">
+      <ul class="landing-items" :class="{ 'is-batching': batch.selectionMode.value }">
         <li v-for="(item, idx) in items" :key="item.url + idx" class="landing-item">
-          <a
-            class="landing-item__link"
-            :href="item.url"
-            target="_blank"
-            rel="nofollow noopener noreferrer">
-            <span class="landing-item__title">{{ item.title }}</span>
-          </a>
-          <div class="landing-item__meta">
-            <span class="landing-item__badge">{{ platformName(item.platform) }}</span>
-            <span v-if="item.password" class="landing-item__pwd">
-              提取码 {{ item.password }}
-            </span>
-            <span v-if="item.note" class="landing-item__note">{{ item.note }}</span>
+          <label v-if="batch.selectionMode.value" class="batch-pick" :class="{ 'is-picked': batch.isPicked(item.url) }">
+            <input
+              type="checkbox"
+              :checked="batch.isPicked(item.url)"
+              @change="batch.toggle({ key: item.url, title: item.title, url: item.url, code: item.password })">
+            <span class="batch-pick__box" aria-hidden="true"></span>
+          </label>
+          <div class="landing-item__body">
+            <a
+              class="landing-item__link"
+              :href="item.url"
+              target="_blank"
+              rel="nofollow noopener noreferrer">
+              <span class="landing-item__title">{{ item.title }}</span>
+            </a>
+            <div class="landing-item__meta">
+              <span class="landing-item__badge">{{ platformName(item.platform) }}</span>
+              <span v-if="item.password" class="landing-item__pwd">
+                提取码 {{ item.password }}
+              </span>
+              <span v-if="item.note" class="landing-item__note">{{ item.note }}</span>
+            </div>
           </div>
         </li>
       </ul>
+      <BatchCopyBar
+        :visible="batch.selectionMode.value && batch.hasSelection.value"
+        :count="batch.count.value"
+        @selectall="batch.selectAll(batchEntries)"
+        @clear="batch.clear()"
+        @copy="onCopy"
+        @exit="batch.exit()" />
     </section>
 
     <section v-else class="landing-empty">
@@ -75,6 +98,7 @@
 
 <script setup lang="ts">
 import { PLATFORM_INFO } from "~/config/plugins";
+import { useBatchSelection } from "~/composables/useBatchSelection";
 
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -120,6 +144,20 @@ const { data } = await useAsyncData(
 
 const items = computed(() => data.value?.data?.items || []);
 const total = computed(() => data.value?.data?.total || items.value.length);
+
+const toast = inject<(msg: string, type?: "info" | "success" | "error") => void>("showToast");
+const batch = useBatchSelection();
+const batchEntries = computed(() =>
+  items.value.map((i) => ({ key: i.url, title: i.title, url: i.url, code: i.password || "" }))
+);
+async function onCopy() {
+  try {
+    const n = await batch.copySelected();
+    toast?.(`已复制 ${n} 条资源的标题、链接与提取码`, "success");
+  } catch {
+    toast?.("复制失败，请检查浏览器剪贴板权限", "error");
+  }
+}
 const platforms = computed(() => data.value?.data?.platforms || {});
 
 const platformText = computed(() => {
@@ -358,6 +396,70 @@ useHead({
   margin: 0;
   padding: 0;
 }
+
+.batch-toggle {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-medium);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.batch-toggle:hover { background: var(--bg-secondary); }
+.batch-toggle.is-on { background: #242526; color: #f2dca7; border-color: #242526; }
+
+.landing-items.is-batching .landing-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.batch-pick {
+  position: relative;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 16px;
+  cursor: pointer;
+  display: inline-flex;
+}
+.batch-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.batch-pick__box {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-medium, #c9c9c9);
+  background: var(--bg-primary, #fff);
+  transition: background 0.15s, border-color 0.15s;
+}
+.batch-pick input:checked + .batch-pick__box {
+  background: #b8860b;
+  border-color: #b8860b;
+  position: relative;
+}
+.batch-pick input:checked + .batch-pick__box::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.landing-item__body { flex: 1 1 auto; min-width: 0; }
 
 .landing-item {
   padding: 14px 0;

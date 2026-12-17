@@ -138,6 +138,20 @@
       <!-- 时刻③：结果区顶部，失效链接补链提示（紧凑轻量，不遮挡结果） -->
       <FollowNudge class="expired-nudge" variant="expired" bare compact />
 
+      <div class="batch-toolbar">
+        <button
+          type="button"
+          class="batch-toggle"
+          :class="{ 'is-on': batch.selectionMode.value }"
+          @click="batch.selectionMode.value ? batch.exit() : (batch.selectionMode.value = true)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <polyline points="9 11 12 14 22 4"></polyline>
+          </svg>
+          {{ batch.selectionMode.value ? '退出批量' : '批量复制' }}
+        </button>
+      </div>
+
       <div class="results-grid">
         <ResultGroup
           v-for="group in groupedResults"
@@ -149,10 +163,21 @@
           :expanded="filterPlatform !== 'all' || isExpanded(group.type)"
           :initial-visible="initialVisible"
           :can-toggle-collapse="false"
+          :batching="batch.selectionMode.value"
+          :picked-keys="pickedKeys"
           @toggle="handleToggle(group.type)"
           @copy="copyLink"
-          @copycode="onCopyCode" />
+          @copycode="onCopyCode"
+          @pick="batch.toggle($event)" />
       </div>
+
+      <BatchCopyBar
+        :visible="batch.selectionMode.value && batch.hasSelection.value"
+        :count="batch.count.value"
+        @selectall="batch.selectAll(allBatchEntries)"
+        @clear="batch.clear()"
+        @copy="onBatchCopy"
+        @exit="batch.exit()" />
 
       <!-- 时刻①：复制提取码后，轻量软引导（价值型文案，几秒后自动收起） -->
       <FollowNudge
@@ -203,6 +228,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, onBeforeUnmount } from "vue";
 import { PLATFORM_INFO } from "~/config/plugins";
+import { useBatchSelection } from "~/composables/useBatchSelection";
 
 const config = useRuntimeConfig();
 const route = useRoute();
@@ -324,6 +350,30 @@ const { settings, loadSettings } = useSettings();
 const auth = useAuth();
 const requestUnlock = inject<(onSuccess?: () => void) => void>("requestUnlock");
 const showToast = inject<(msg: string, type?: "info" | "success" | "error") => void>("showToast");
+
+// 批量复制：从全部搜索结果中勾选，跨平台汇总
+const batch = useBatchSelection();
+const pickedKeys = computed(() => new Set(batch.picked.value.keys()));
+const allBatchEntries = computed(() => {
+  const seen = new Set<string>();
+  const out: Array<{ key: string; title: string; url: string; code: string }> = [];
+  for (const group of groupedResults.value) {
+    for (const it of group.items) {
+      if (!it.url || seen.has(it.url)) continue;
+      seen.add(it.url);
+      out.push({ key: it.url, title: it.note || it.url, url: it.url, code: it.password || "" });
+    }
+  }
+  return out;
+});
+async function onBatchCopy() {
+  try {
+    const n = await batch.copySelected();
+    showToast?.(`已复制 ${n} 条资源的标题、链接与提取码`, "success");
+  } catch {
+    showToast?.("复制失败，请检查浏览器剪贴板权限", "error");
+  }
+}
 
 // 时刻①：复制提取码后的价值型软引导，几秒后自动收起
 const nudgeCopied = ref(false);
@@ -1000,6 +1050,33 @@ function visibleSorted(items: any[]) {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
+}
+
+.batch-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 12px;
+}
+.batch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-glass, transparent);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.batch-toggle:hover {
+  background: var(--bg-secondary, rgba(169, 131, 75, 0.08));
+}
+.batch-toggle.is-on {
+  background: #242526;
+  color: #f2dca7;
+  border-color: #242526;
 }
 
 /* 空状态 */

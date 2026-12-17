@@ -24,11 +24,26 @@
     <div class="catalog-controls">
       <input type="search" v-model.trim="term" aria-label="搜索频道资源" placeholder="搜索课程、主题或关键词">
       <span role="status">{{ results.length }} 份资源</span>
+      <button
+        v-if="results.length"
+        type="button"
+        class="batch-toggle"
+        :class="{ 'is-on': batch.selectionMode.value }"
+        @click="batch.selectionMode.value ? batch.exit() : (batch.selectionMode.value = true)">
+        {{ batch.selectionMode.value ? '退出批量' : '批量复制' }}
+      </button>
     </div>
     <p v-if="error" role="alert">资源暂时无法读取。<button type="button" @click="refresh()">重新加载</button></p>
     <p v-else-if="!results.length">没有找到匹配的资源。<button v-if="term" type="button" @click="term = ''">清除关键词</button></p>
-    <ul v-else>
+    <ul v-else :class="{ 'is-batching': batch.selectionMode.value }">
       <li v-for="item in results" :key="item.id">
+        <label v-if="batch.selectionMode.value && item.url" class="batch-pick" :class="{ 'is-picked': batch.isPicked(item.url) }">
+          <input
+            type="checkbox"
+            :checked="batch.isPicked(item.url)"
+            @change="batch.toggle({ key: item.url, title: item.title, url: item.url, code: item.code })">
+          <span class="batch-pick__box" aria-hidden="true"></span>
+        </label>
         <component :is="item.url ? 'a' : 'div'" class="entry" :href="item.url || undefined" :target="item.url ? '_blank' : undefined" :rel="item.url ? 'noopener noreferrer' : undefined">
           <small v-if="item.tags.length" class="topic">{{ item.tags.slice(0, 2).join(' · ') }}</small>
           <strong>{{ item.title }}</strong>
@@ -38,10 +53,32 @@
         </component>
       </li>
     </ul>
+    <BatchCopyBar
+      :visible="batch.selectionMode.value && batch.hasSelection.value"
+      :count="batch.count.value"
+      @selectall="batch.selectAll(batchEntries)"
+      @clear="batch.clear()"
+      @copy="onCopy"
+      @exit="batch.exit()" />
   </section>
 </template>
 <script setup lang="ts">
 import { useWebChannels } from "~/composables/useWebChannels";
+import { useBatchSelection } from "~/composables/useBatchSelection";
+
+const toast = inject<(msg: string, type?: "info" | "success" | "error") => void>("showToast");
+const batch = useBatchSelection();
+const batchEntries = computed(() =>
+  results.value.filter((i) => i.url).map((i) => ({ key: i.url, title: i.title, url: i.url, code: i.code || "" }))
+);
+async function onCopy() {
+  try {
+    const n = await batch.copySelected();
+    toast?.(`已复制 ${n} 条资源的标题、链接与提取码`, "success");
+  } catch {
+    toast?.("复制失败，请检查浏览器剪贴板权限", "error");
+  }
+}
 
 const route = useRoute();
 const { data, error, refresh } = await useWebChannels();
@@ -168,6 +205,17 @@ useHead({
 .channel-tabs a { padding:10px 13px; color:var(--text-primary); text-decoration:none; border-radius:6px; font-size:14px }
 .channel-tabs a[aria-current=page] { background:#242526; color:#f2dca7 }
 .catalog-controls { display:flex; align-items:center; gap:12px; justify-content:space-between; color:var(--text-secondary); font-size:13px }
+.batch-toggle { padding:6px 12px; border:1px solid var(--border-medium,#d5ccbb); border-radius:7px; background:transparent; color:var(--text-primary); font-size:13px; cursor:pointer; white-space:nowrap }
+.batch-toggle:hover { background:var(--bg-secondary,#f5f5f5) }
+.batch-toggle.is-on { background:#242526; color:#f2dca7; border-color:#242526 }
+.catalog ul.is-batching li { position:relative; padding-left:30px }
+.batch-pick { position:absolute; left:0; top:24px; display:flex; align-items:center; cursor:pointer; z-index:2 }
+.batch-pick input { position:absolute; opacity:0; width:18px; height:18px; margin:0; cursor:pointer }
+.batch-pick__box { width:18px; height:18px; border:1.5px solid var(--border-medium,#b9a678); border-radius:4px; background:var(--bg-primary,#fff); display:block; transition:background .15s,border-color .15s }
+.batch-pick input:checked + .batch-pick__box { background:#b8860b; border-color:#b8860b }
+.batch-pick__box::after { content:""; display:block; width:5px; height:9px; margin:2px 0 0 5px; border:solid #fff; border-width:0 2px 2px 0; opacity:0; transform:rotate(45deg) }
+.batch-pick.is-picked .batch-pick__box::after { opacity:1 }
+@media(max-width:640px){ .catalog-controls { flex-wrap:wrap } .batch-toggle { order:3 } }
 .catalog-controls input { min-width:0; width:min(440px,72%); padding:11px; border:1px solid var(--border-medium); background:var(--bg-primary); color:var(--text-primary); border-radius:6px }
 .catalog ul { padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px }
 .catalog li { border-bottom:1px solid var(--border-light) }

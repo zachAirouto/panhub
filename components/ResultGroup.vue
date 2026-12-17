@@ -22,7 +22,14 @@
 
     <!-- 资源列表 -->
     <ul class="resource-list">
-      <li v-for="(r, idx) in visibleItems" :key="idx" class="resource-item">
+      <li v-for="(r, idx) in visibleItems" :key="idx" class="resource-item" :class="{ 'is-batching': batching }">
+        <label v-if="batching && r.url" class="batch-pick" :class="{ 'is-picked': pickedKeys.has(r.url) }">
+          <input
+            type="checkbox"
+            :checked="pickedKeys.has(r.url)"
+            @change="$emit('pick', { key: r.url, title: r.note || r.url, url: r.url, code: r.password || '' })">
+          <span class="batch-pick__box" aria-hidden="true"></span>
+        </label>
         <div class="resource-content">
           <a
             class="resource-link"
@@ -91,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   title: string;
   color: string;
   icon: string;
@@ -99,8 +106,13 @@ const props = defineProps<{
   expanded: boolean;
   initialVisible: number;
   canToggleCollapse?: boolean;
-}>();
-defineEmits(["toggle", "copy", "copycode"]);
+  batching?: boolean;
+  pickedKeys?: Set<string>;
+}>(), {
+  batching: false,
+  pickedKeys: () => new Set<string>(),
+});
+defineEmits(["toggle", "copy", "copycode", "pick"]);
 
 const visibleItems = computed(() =>
   props.expanded ? props.items : props.items.slice(0, props.initialVisible)
@@ -262,6 +274,58 @@ function formatDate(d?: string) {
   padding: 14px 16px;
   border-bottom: 1px solid var(--border-light);
   transition: background var(--transition-fast);
+}
+
+/* 批量勾选 */
+.resource-item.is-batching {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.batch-pick {
+  position: relative;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  cursor: pointer;
+  display: inline-flex;
+}
+.batch-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.batch-pick__box {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-medium, #c9c9c9);
+  background: var(--bg-primary, #fff);
+  transition: background 0.15s, border-color 0.15s;
+}
+.batch-pick.is-picked .batch-pick__box,
+.batch-pick input:checked + .batch-pick__box {
+  background: #b8860b;
+  border-color: #b8860b;
+  position: relative;
+}
+.batch-pick.is-picked .batch-pick__box::after,
+.batch-pick input:checked + .batch-pick__box::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .resource-item:last-child {

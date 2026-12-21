@@ -7,7 +7,7 @@
           type="text"
           v-model="kw"
           confirm-type="search"
-          placeholder="输入关键词，如 线性代数"
+          placeholder="搜你想搜的"
           placeholder-style="color:#9ca3af"
           @confirm="onSearch" />
         <view class="search-btn" :class="{ busy: loading }" @click="onSearch">
@@ -40,7 +40,7 @@
 
     <view v-if="searched && !visibleGroups.length && !loading" class="band empty">
       <text class="empty-title">{{ error ? "暂时无法获取结果" : "没有找到匹配结果" }}</text>
-      <text class="empty-desc">换个关键词，或看看下面的精品资料。</text>
+      <text class="empty-desc">换个关键词再试试。</text>
       <text v-if="error && !locked" class="hero-link" @click="onSearch">重新搜索</text>
     </view>
 
@@ -178,7 +178,7 @@
       </view>
     </view>
 
-    <view class="footer-note">索引自第三方公开页面，请自行核实内容与权利归属。</view>
+    <view v-if="SHOW_FOOTER_NOTE" class="footer-note">索引自第三方公开页面，请自行核实内容与权利归属。</view>
 
     <!-- 微信小程序：Banner 广告位（可选） -->
     <!-- #ifdef MP-WEIXIN -->
@@ -289,6 +289,9 @@ const HOME_PICKS_ENABLED = false;
 // 合规整改（2026-12-21）：首页「热门主题 / 大家在搜 / 上次搜过」临时下架，词条来自服务端、含版权与擦边风险。
 // 恢复方式：把下面的 false 改为 true，重新打包上传即可。
 const HOME_SUGGEST_ENABLED = false;
+// 合规整改（2026-12-21）：首页底部版权声明提示临时隐藏，避免审核误判为"提供侵权内容"。
+// 恢复方式：把下面的 false 改为 true，重新打包上传即可。
+const SHOW_FOOTER_NOTE = false;
 
 const showHomeBlocks = computed(() => !searched.value || (!loading.value && !visibleGroups.value.length));
 const picks = ref<CourseItem[]>([]);

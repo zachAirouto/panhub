@@ -45,7 +45,7 @@
     </view>
 
     <template v-if="showHomeBlocks">
-      <view v-if="!searched && history.length" class="continue-row">
+      <view v-if="HOME_SUGGEST_ENABLED && !searched && history.length" class="continue-row">
         <text class="continue-label">上次搜过</text>
         <text class="continue-term" @click="quickSearch(history[0])">{{ history[0] }}</text>
         <text class="block-more" @click="clearHistory">清除记录</text>
@@ -78,7 +78,7 @@
         </view>
       </view>
 
-      <view class="band">
+      <view v-if="HOME_SUGGEST_ENABLED" class="band">
         <view class="block-head">
           <text class="block-title">热门主题</text>
           <text class="block-more" @click="rotateTopics">换一批</text>
@@ -87,7 +87,7 @@
           <view v-for="t in visibleTopics" :key="t" class="topic" @click="quickSearch(t)">{{ t }}</view>
         </view>
       </view>
-      <view v-if="recentList.length" class="band">
+      <view v-if="HOME_SUGGEST_ENABLED && recentList.length" class="band">
         <view class="block-head"><text class="block-title">大家在搜</text></view>
         <view class="history-wrap">
           <view v-for="term in recentList" :key="term" class="history-chip" @click="quickSearch(term)">
@@ -286,6 +286,9 @@ const showDevInfo = computed(() => isDevMode());
 // 合规整改（2026-12-21）：首页「今日精品」临时下架，待平台审核通过后再恢复。
 // 恢复方式：把下面的 false 改为 true，重新打包上传即可；数据与逻辑均保留，无需其它改动。
 const HOME_PICKS_ENABLED = false;
+// 合规整改（2026-12-21）：首页「热门主题 / 大家在搜 / 上次搜过」临时下架，词条来自服务端、含版权与擦边风险。
+// 恢复方式：把下面的 false 改为 true，重新打包上传即可。
+const HOME_SUGGEST_ENABLED = false;
 
 const showHomeBlocks = computed(() => !searched.value || (!loading.value && !visibleGroups.value.length));
 const picks = ref<CourseItem[]>([]);

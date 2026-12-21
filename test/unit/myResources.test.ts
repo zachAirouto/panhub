@@ -14,13 +14,16 @@ import {
   searchMyResources,
 } from "../../uniapp/utils/myResources";
 import { MY_RESOURCES } from "../../uniapp/config/myResources.data";
+import { isViolatingText } from "../../uniapp/utils/complianceFilter";
 
 describe("内置资源索引", () => {
-  it("条数为 136 且链接唯一、均为有效 http 链接", () => {
-    expect(MY_RESOURCES.length).toBe(136);
+  it("链接唯一、均为有效 http 链接，且不含违规标题", () => {
+    expect(MY_RESOURCES.length).toBeGreaterThan(0);
     const urls = MY_RESOURCES.map((i) => i.url);
     expect(new Set(urls).size).toBe(urls.length);
     for (const u of urls) expect(u).toMatch(/^https:\/\/pan\.quark\.cn\/s\//);
+    // 合规整改：基线不得含侵权/擦边/付费资源标题
+    for (const i of MY_RESOURCES) expect(isViolatingText(i.title)).toBe(false);
   });
 
   it("每条都有标题与分类标签", () => {
@@ -67,8 +70,8 @@ describe("mergeMyResourcesFirst", () => {
   it("命中时把 mine 放到第一个且保留原有分组", () => {
     const out = mergeMyResourcesFirst(merged, "numberblocks");
     expect(Object.keys(out)[0]).toBe("mine");
-    expect(out.quark).toBe(merged.quark);
-    expect(out.baidu).toBe(merged.baidu);
+    expect(out.quark).toEqual(merged.quark);
+    expect(out.baidu).toEqual(merged.baidu);
     expect(out.mine.length).toBeGreaterThan(0);
   });
 
@@ -79,8 +82,24 @@ describe("mergeMyResourcesFirst", () => {
     expect("mine" in merged).toBe(false);
   });
 
-  it("无命中时原样返回", () => {
-    expect(mergeMyResourcesFirst(merged, "zzzzqqqxxx")).toBe(merged);
+  it("无命中时仍返回所有原有分组", () => {
+    const out = mergeMyResourcesFirst(merged, "zzzzqqqxxx");
+    expect(out.quark).toEqual(merged.quark);
+    expect(out.baidu).toEqual(merged.baidu);
+    expect("mine" in out).toBe(false);
+  });
+
+  it("合规过滤：第三方分组里的违规标题被剔除，正常条目保留", () => {
+    const withViolation = {
+      quark: [
+        { url: "https://pan.quark.cn/s/ok", note: "高中数学讲义" },
+        { url: "https://pan.quark.cn/s/bad", note: "林正英电影58部合集 1080P" },
+        { url: "https://pan.quark.cn/s/bad2", note: "周杰伦歌曲 FLAC 无损" },
+      ],
+    };
+    const out = mergeMyResourcesFirst(withViolation, "zzzzqqqxxx");
+    expect(out.quark.length).toBe(1);
+    expect(out.quark[0].note).toBe("高中数学讲义");
   });
 });
 
@@ -112,22 +131,32 @@ describe("parseResourceText", () => {
   });
 });
 
-describe("安全模式与统计", () => {
-  it("统计自洽：内置 136 条，展示数不超过总数", () => {
+describe("合规过滤与统计", () => {
+  it("统计自洽：内置条数动态读取，展示数不超过总数", () => {
     const s = getMyResourceStats();
-    expect(s.builtin).toBe(136);
+    expect(s.builtin).toBe(MY_RESOURCES.length);
     expect(s.total).toBeGreaterThanOrEqual(s.builtin);
     expect(s.displayable).toBeLessThanOrEqual(s.total);
     expect(s.hidden).toBe(s.total - s.displayable);
   });
 
-  it("默认安全模式会隐藏部分高风险标题", () => {
-    expect(getMyResourceStats().hidden).toBeGreaterThan(0);
+  it("合规过滤词库命中侵权/擦边/付费资源/IP", () => {
+    expect(isViolatingText("林正英电影58部合集 1080P")).toBe(true);
+    expect(isViolatingText("周杰伦生涯所有歌曲 FLAC")).toBe(true);
+    expect(isViolatingText("韩国超模写真合集")).toBe(true);
+    expect(isViolatingText("各大平台付费视频")).toBe(true);
+    expect(isViolatingText("复仇者联盟5 复联五")).toBe(true);
+    expect(isViolatingText("finalshell.rar")).toBe(true);
+    expect(isViolatingText("高中数学必修一讲义")).toBe(false);
+    expect(isViolatingText("英语启蒙儿歌合集")).toBe(false);
   });
 
-  it("精选资源返回指定条数且都带链接", () => {
+  it("精选资源返回指定条数且都带链接、均为合规标题", () => {
     const list = featuredMyResources(3);
     expect(list.length).toBe(3);
-    for (const i of list) expect(i.url).toMatch(/^https?:\/\//);
+    for (const i of list) {
+      expect(i.url).toMatch(/^https?:\/\//);
+      expect(isViolatingText(i.note)).toBe(false);
+    }
   });
 });

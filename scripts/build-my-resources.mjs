@@ -79,10 +79,18 @@ function categorize(title) {
   return tags.length ? tags : ["其他"];
 }
 
+/**
+ * 合规过滤：命中侵权/擦边/付费资源/破解工具等关键词的条目不进入小程序内置基线。
+ * 与 uniapp/utils/complianceFilter.ts 保持一致（审核要求源头也干净）。
+ */
+const VIOLATION_RE =
+  /写真|擦边|洗头|超模|房中术|坏男孩|强肾|高段位男士|男人终极|蠢沫沫|坂坂白|封疆疆|可甜资源|情感咨询|私域|切片爆单|诉讼|林正英|权利的游戏|权力的游戏|瑞克和莫蒂|指环王|冰雪奇缘|哈利波特|米奇妙妙屋|芝麻街|布鲁伊|佩格和小猫|Dave and Ava|迪士尼|漫威|复仇者|复联|西游记 Journey|各大平台付费视频|付费购买|付费视频|25年付费|周杰伦|五月天|刀郎|网易云|FLAC|Hi-Res|无损音乐|车载U盘|歌曲合集|歌单合集|专辑|音质|finalshell|一键转卖|破解|盗版|未删减|磁力|种子|torrent|bt下载|在线看片|成人|1080P|4K|蓝光|纪录片|video_\d{8}|__UNI__|\.apk|\.xapk|\.zip|\.rar|\.mp4$/i;
+
 function parseLines(text) {
   const seen = new Set();
   const items = [];
   let skipped = 0;
+  let violations = 0;
   for (const raw of String(text || "").split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
@@ -92,9 +100,10 @@ function parseLines(text) {
     if (!title) { skipped++; continue; }
     if (seen.has(link)) { skipped++; continue; }
     seen.add(link);
+    if (VIOLATION_RE.test(title)) { violations++; continue; }
     items.push({ title, url: link, platform: inferPlatform(link), tags: categorize(title) });
   }
-  return { items, skipped };
+  return { items, skipped, violations };
 }
 
 const args = process.argv.slice(2);
@@ -106,11 +115,11 @@ if (fromRaw) {
     console.error("缺少原始清单：", RAW);
     process.exit(1);
   }
-  const { items, skipped } = parseLines(fs.readFileSync(RAW, "utf8"));
+  const { items, skipped, violations } = parseLines(fs.readFileSync(RAW, "utf8"));
   const txt = items.map((i) => `${i.title}\t${i.url}`).join("\n") + "\n";
   fs.mkdirSync(path.dirname(TXT), { recursive: true });
   fs.writeFileSync(TXT, txt, "utf8");
-  console.log(`已从原始文本生成 ${TXT}：${items.length} 条（跳过 ${skipped} 行）`);
+  console.log(`已从原始文本生成 ${TXT}：${items.length} 条（跳过 ${skipped} 行，合规过滤 ${violations} 条）`);
 }
 
 if (!fs.existsSync(TXT)) {
@@ -118,7 +127,7 @@ if (!fs.existsSync(TXT)) {
   process.exit(1);
 }
 
-const { items, skipped } = parseLines(fs.readFileSync(TXT, "utf8"));
+const { items, skipped, violations } = parseLines(fs.readFileSync(TXT, "utf8"));
 if (!items.length) {
   console.error("清单里没有解析出有效链接");
   process.exit(1);
@@ -126,7 +135,7 @@ if (!items.length) {
 
 const byTag = {};
 for (const it of items) for (const t of it.tags) byTag[t] = (byTag[t] || 0) + 1;
-console.log(`解析完成：${items.length} 条，跳过 ${skipped} 行`);
+console.log(`解析完成：${items.length} 条，跳过 ${skipped} 行，合规过滤 ${violations} 条`);
 console.log("分类分布：", JSON.stringify(byTag, null, 0));
 
 if (checkOnly) process.exit(0);

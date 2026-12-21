@@ -29,12 +29,12 @@
     <view class="card">
       <view class="row-between">
         <view class="flex-main">
-          <text class="section-title">安全模式</text>
-          <text class="section-desc">默认不主动展示影视、音乐、写真等高风险标题，降低小程序审核风险。关闭后全量展示。</text>
+          <text class="section-title">合规过滤 · 已开启</text>
+          <text class="section-desc">已自动过滤影视、音乐、写真等高风险内容，此保护始终生效、不可关闭。</text>
         </view>
-        <switch :checked="safeMode" color="#10b981" @change="onSafeChange" />
+        <text class="safe-badge">运行中</text>
       </view>
-      <text class="hint">注：此开关只作用于精选清单，接口返回的搜索结果一条都不会被删。</text>
+      <text class="hint">注：过滤同时作用于精选清单与搜索结果，仅隐藏违规条目，不影响资源本身。</text>
     </view>
 
     <view class="card">
@@ -66,8 +66,6 @@ import {
   getDisplayableMyResources,
   getMyResourceStats,
   getRemoteMeta,
-  getSafeMode,
-  setSafeMode,
 } from "../../../utils/myResources";
 
 type ResourceRow = ReturnType<typeof getDisplayableMyResources>[number];
@@ -77,24 +75,17 @@ const { needsAd, preload, copyItem, copiedKey, copyingKey } = useLinkCopy(
   "resources", () => clientConfig.value.ads.weixinRewardUnitId
 );
 const stats = ref(getMyResourceStats());
-const safeMode = ref(getSafeMode());
 const preview = ref<ResourceRow[]>([]);
 const remoteMeta = ref(getRemoteMeta());
 
 function refresh() {
   stats.value = getMyResourceStats();
-  safeMode.value = getSafeMode();
   remoteMeta.value = getRemoteMeta();
   preview.value = getDisplayableMyResources().slice(0, 8);
   if (preview.value.length) preload();
 }
 
 onShow(refresh);
-
-function onSafeChange(e: any) {
-  setSafeMode(!!e?.detail?.value);
-  refresh();
-}
 
 onShareAppMessage(() => ({
   title: "精选资料清单 · 盘搜",
@@ -198,6 +189,16 @@ onShareTimeline(() => ({
   font-size: 20rpx;
   color: #b0b5bd;
   line-height: 1.5;
+}
+
+.safe-badge {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 8rpx 18rpx;
+  font-size: 22rpx;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  border-radius: 999rpx;
 }
 
 .input {

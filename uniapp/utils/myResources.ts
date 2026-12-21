@@ -10,6 +10,7 @@
 import { MY_RESOURCES, type MyResourceItem } from "../config/myResources.data";
 import type { MergedLinkItem, MergedLinks } from "../types/api";
 import { getJson, setJson } from "./storage";
+import { isViolatingText } from "./complianceFilter";
 
 const CUSTOM_KEY = "panhub_uni.myResourcesCustom";
 const SAFE_KEY = "panhub_uni.myResourcesSafeMode";
@@ -28,8 +29,13 @@ export function applyRemoteMyResources(
   remote: { items: MyResourceItem[]; version?: number; updatedAt?: number } | null
 ): boolean {
   if (!remote || !Array.isArray(remote.items) || remote.items.length === 0) return false;
+  // 合规过滤：网站侧数据不动，小程序端入库时拦截违规标题，避免复审再判违规
   const items = remote.items.filter(
-    (i) => i && typeof i.url === "string" && /^https?:\/\//i.test(i.url)
+    (i) =>
+      i &&
+      typeof i.url === "string" &&
+      /^https?:\/\//i.test(i.url) &&
+      !isViolatingText(i.title)
   );
   if (!items.length) return false;
   setJson<RemoteResourceState>(REMOTE_KEY, {
@@ -63,12 +69,14 @@ export interface CustomResourceState {
 const UNSAFE_TITLE_RE =
   /写真|擦边|洗头|超模|房中术|坏男孩|强肾|高段位男士|蠢沫沫|坂坂白|封疆疆|情感咨询|私域项目|切片爆单|男人终极|可甜资源|诉讼|FLAC|Hi-Res|无损音乐|车载U盘|网易云评论|周杰伦生涯|五月天音乐|刀郎出道|林正英电影|权利的游戏|瑞克和莫蒂|指环王|各大平台付费视频|蓝光|剧场版|电视剧|综艺|1080P|4K|HDR|韩剧|日剧|美剧/i;
 
+/** 合规整改后安全模式强制开启，不再允许用户手动关闭（避免全量违规展示被复审判定） */
 export function getSafeMode(): boolean {
-  return getJson<boolean>(SAFE_KEY, true);
+  return true;
 }
 
-export function setSafeMode(on: boolean): void {
-  setJson(SAFE_KEY, !!on);
+/** 保留接口兼容，但不再生效 */
+export function setSafeMode(_on: boolean): void {
+  void _on;
 }
 
 export function isUnsafeMyResource(item: MyResourceItem): boolean {
@@ -89,9 +97,11 @@ export function getEffectiveMyResources(): MyResourceItem[] {
   return [...base, ...extra];
 }
 
+/** 合规过滤：内置基线、远程清单、本机导入一律拦截违规标题，不可关闭 */
 export function getDisplayableMyResources(): MyResourceItem[] {
-  const all = getEffectiveMyResources();
-  return getSafeMode() ? all.filter((i) => !isUnsafeMyResource(i)) : all;
+  return getEffectiveMyResources().filter(
+    (i) => !isUnsafeMyResource(i) && !isViolatingText(i.title)
+  );
 }
 
 export function getCustomState(): CustomResourceState | null {
@@ -250,18 +260,23 @@ export function searchMyResources(keyword: string, limit = 30): MergedLinkItem[]
 
 /**
  * 把自有资源命中项作为独立分组插到结果最前面。
- * 接口返回的其它分组原样保留，不做任何删除或改写。
+ * 合规整改：第三方分组里标题命中违规词的条目一条不展示（侵权/擦边/付费资源），
+ * 其余条目原样保留，不改写链接与来源。
  */
 export function mergeMyResourcesFirst(
   merged: MergedLinks,
   keyword: string
 ): MergedLinks {
+  const out: MergedLinks = {};
+  // 自有资源命中项置顶
   const hits = searchMyResources(keyword);
-  if (!hits.length) return merged || {};
-  const out: MergedLinks = { mine: hits };
+  if (hits.length) out.mine = hits;
+  // 第三方分组做合规过滤，无论自有资源是否命中都生效
   for (const [key, list] of Object.entries(merged || {})) {
     if (key === "mine") continue;
-    out[key] = list;
+    out[key] = Array.isArray(list)
+      ? list.filter((item) => item && !isViolatingText(item.note))
+      : list;
   }
   return out;
 }

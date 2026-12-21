@@ -1,5 +1,12 @@
 <template>
   <view class="page">
+    <!-- 合规整改（2026-12-21）：「我的」页临时下架，待平台审核通过后再恢复 -->
+    <view v-if="MINE_OFFLINE" class="offline-state">
+      <text class="offline-icon">👤</text>
+      <text class="offline-title">功能调整中</text>
+      <text class="offline-desc">该页面正在升级，暂时无法访问，敬请期待</text>
+    </view>
+    <block v-else>
     <!-- 顶部：我的资料库 -->
     <view class="hero">
       <view class="hero-glow"></view>
@@ -94,6 +101,7 @@
     </view>
 
     <view class="footer-space"></view>
+    </block>
   </view>
 </template>
 
@@ -104,6 +112,10 @@ import { loadCatalog } from "../../api/courses";
 import { reportFlow, searchShare, SHARE_COVER } from "../../utils/miniappFlow";
 import { useClientConfig } from "../../composables/useClientConfig";
 import { getJson, setJson, setString, STORAGE_KEYS } from "../../utils/storage";
+
+// 合规整改（2026-12-21）：「我的」页临时下架，待平台审核通过后再恢复。
+// 恢复方式：把下面的 true 改为 false，重新打包上传即可；数据与逻辑均保留。
+const MINE_OFFLINE = true;
 
 const { getEffectiveApiBase } = useClientConfig();
 
@@ -179,6 +191,32 @@ onShareTimeline(() => ({
   min-height: 100vh;
   background: #f4f5f8;
   padding-bottom: 24px;
+}
+
+/* 合规整改：「我的」页临时下架提示态 */
+.offline-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  padding: 40px 32px;
+}
+.offline-icon {
+  font-size: 96rpx;
+  margin-bottom: 32rpx;
+}
+.offline-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1b1b23;
+  margin-bottom: 16rpx;
+}
+.offline-desc {
+  font-size: 26rpx;
+  color: #8b90a0;
+  text-align: center;
+  line-height: 1.6;
 }
 
 /* ===== 顶部 ===== */

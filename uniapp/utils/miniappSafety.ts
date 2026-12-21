@@ -1,8 +1,8 @@
 const BLOCKED_SEARCH_PATTERN =
-  /电影|电视剧|综艺|动漫|动画|番剧|美剧|韩剧|日剧|泰剧|纪录片|未删减|全集|磁力|种子|torrent|bt下载|在线看片|网盘资源|阿甘|三体|狂飙/i;
+  /电影|电视剧|综艺|动漫|动画|番剧|美剧|韩剧|日剧|泰剧|纪录片|未删减|全集|磁力|种子|torrent|bt下载|在线看片|网盘资源|阿甘|三体|狂飙|漫剧|短剧|后宫|甄嬛传|擦边|写真|成人|b站|影视|网盘|破解|盗版/i;
 
 const BLOCKED_DISPLAY_PATTERN =
-  /电影|电视剧|综艺|动漫|动画|番剧|美剧|韩剧|日剧|泰剧|纪录片|全集|磁力|种子|torrent|bt下载|在线看片|资源|小说|电子书|听书|评书|漫画|numberblock|阿甘/i;
+  /电影|电视剧|综艺|动漫|动画|番剧|美剧|韩剧|日剧|泰剧|纪录片|全集|磁力|种子|torrent|bt下载|在线看片|资源|小说|电子书|听书|评书|漫画|numberblock|阿甘|漫剧|短剧|后宫|甄嬛传|擦边|写真|成人|b站|影视|网盘|破解|盗版/i;
 
 export function isMiniappBlockedSearchTerm(term: string): boolean {
   return BLOCKED_SEARCH_PATTERN.test(String(term || "").trim());

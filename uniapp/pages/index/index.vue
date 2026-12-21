@@ -51,7 +51,7 @@
         <text class="block-more" @click="clearHistory">清除记录</text>
       </view>
 
-      <view class="band picks">
+      <view v-if="HOME_PICKS_ENABLED" class="band picks">
         <view class="block-head">
           <text class="block-title">今日精品</text>
           <text class="block-more" @click="openCatalog">全部精品 ›</text>
@@ -282,6 +282,10 @@ const shareSnapshot = ref<{ term: string; outcome: ShareOutcome; total: number }
 });
 
 const showDevInfo = computed(() => isDevMode());
+
+// 合规整改（2026-12-21）：首页「今日精品」临时下架，待平台审核通过后再恢复。
+// 恢复方式：把下面的 false 改为 true，重新打包上传即可；数据与逻辑均保留，无需其它改动。
+const HOME_PICKS_ENABLED = false;
 
 const showHomeBlocks = computed(() => !searched.value || (!loading.value && !visibleGroups.value.length));
 const picks = ref<CourseItem[]>([]);

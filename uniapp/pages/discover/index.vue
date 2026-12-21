@@ -1,5 +1,12 @@
 <template>
   <view class="page">
+    <!-- 合规整改（2026-12-21）：精品库临时下架，待平台审核通过后再恢复 -->
+    <view v-if="CATALOG_OFFLINE" class="offline-state">
+      <text class="offline-icon">📚</text>
+      <text class="offline-title">资料整理中</text>
+      <text class="offline-desc">内容升级中，暂时无法浏览，敬请期待</text>
+    </view>
+    <block v-else>
     <!-- 顶部：精品资源库 -->
     <view class="hero">
       <view class="hero-glow"></view>
@@ -126,6 +133,7 @@
     <view class="footer-note">
       部分资料需观看视频广告。链接来自第三方网盘，请自行核实内容与权利归属。
     </view>
+    </block>
   </view>
 </template>
 
@@ -147,6 +155,10 @@ import {
 } from "../../config/courses.data";
 import { useClientConfig } from "../../composables/useClientConfig";
 import { resolveAssetUrl } from "../../utils/assetUrl";
+
+// 合规整改（2026-12-21）：精品库临时下架，待平台审核通过后再恢复。
+// 恢复方式：把下面的 true 改为 false，重新打包上传即可；数据与逻辑均保留。
+const CATALOG_OFFLINE = true;
 
 const ALL = "全部";
 let sharedCategory = "";
@@ -273,6 +285,32 @@ onShow(() => {
   min-height: 100vh;
   background: #f4f5f8;
   padding-bottom: 20px;
+}
+
+/* 合规整改：精品库临时下架提示态 */
+.offline-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  padding: 40px 32px;
+}
+.offline-icon {
+  font-size: 96rpx;
+  margin-bottom: 32rpx;
+}
+.offline-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1b1b23;
+  margin-bottom: 16rpx;
+}
+.offline-desc {
+  font-size: 26rpx;
+  color: #8b90a0;
+  text-align: center;
+  line-height: 1.6;
 }
 
 /* ===== 顶部 ===== */

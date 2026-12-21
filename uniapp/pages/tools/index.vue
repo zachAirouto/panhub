@@ -105,8 +105,8 @@ const parseTool: ToolItem = {
   url: "/pages/tool/parse/index",
 };
 
-/** 视频解析作为主推工具常显（服务端要临时下架时把这里改成 false 重新编译） */
-const showParseTool = ref(true);
+/** 合规整改（2026-12-21）：视频解析主推临时下架，待平台审核通过后再恢复（改为 true） */
+const showParseTool = ref(false);
 const contentTools = computed<ToolItem[]>(() => [
   {
     key: "search",
@@ -117,16 +117,6 @@ const contentTools = computed<ToolItem[]>(() => [
     fg: "#2563eb",
     action: "tab",
     url: "/pages/index/index",
-  },
-  {
-    key: "history",
-    name: "搜索历史",
-    desc: "最近搜过的词",
-    badge: "史",
-    bg: "rgba(245, 158, 11, 0.12)",
-    fg: "#b45309",
-    action: "tab",
-    url: "/pages/mine/index",
   },
 ]);
 
@@ -139,10 +129,10 @@ function open(tool: ToolItem) {
 }
 
 onShareAppMessage(() => ({
-  title: "工具箱 · 二维码 / 文本 / 编码 / 视频解析",
+  title: "工具箱 · 二维码 / 文本 / 编码",
   path: "/pages/tools/index",
 }));
-onShareTimeline(() => ({ title: "工具箱 · 二维码 / 文本 / 编码 / 视频解析" }));
+onShareTimeline(() => ({ title: "工具箱 · 二维码 / 文本 / 编码" }));
 </script>
 
 <style scoped lang="scss">

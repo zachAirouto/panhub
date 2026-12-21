@@ -307,7 +307,8 @@ async function refreshPicks() {
 
 function openCatalog() {
   reportFlow(searched.value ? "empty" : "home", "all_tap");
-  uni.switchTab({ url: "/pages/discover/index" });
+  // 合规整改：精品 tab 已从底部导航移除，回退到工具箱（仍为有效 tab）。
+  uni.switchTab({ url: "/pages/tools/index" });
 }
 
 function openPick(it: CourseItem) {

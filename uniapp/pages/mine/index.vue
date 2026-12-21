@@ -148,7 +148,8 @@ function searchTerm(term: string) {
 }
 
 function goDiscover() {
-  uni.switchTab({ url: "/pages/discover/index" });
+  // 合规整改：精品 tab 已从底部导航移除，兜底回首页。
+  uni.switchTab({ url: "/pages/index/index" });
 }
 
 function goResources() {

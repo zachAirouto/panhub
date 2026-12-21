@@ -218,7 +218,8 @@ function readCache(id: string): CourseItem | null {
 }
 
 function goBack() {
-  uni.navigateBack({ fail: () => uni.switchTab({ url: "/pages/discover/index" }) });
+  // 合规整改：精品 tab 已从底部导航移除，兜底回首页（仍为有效 tab）。
+  uni.navigateBack({ fail: () => uni.switchTab({ url: "/pages/index/index" }) });
 }
 
 /** 精品页缓存的全量列表（没有缓存时用内置兜底数据） */

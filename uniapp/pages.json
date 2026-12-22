@@ -12,97 +12,7 @@
     {
       "path": "pages/tools/index",
       "style": {
-        "navigationBarTitleText": "工具箱",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/discover/index",
-      "style": {
-        "navigationBarTitleText": "精品",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/course/detail",
-      "style": {
-        "navigationBarTitleText": "资源详情",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f5f6fa"
-      }
-    },
-    {
-      "path": "pages/poster/index",
-      "style": {
-        "navigationBarTitleText": "生成海报",
-        "navigationBarBackgroundColor": "#111116",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#111116"
-      }
-    },
-    {
-      "path": "pages/mine/index",
-      "style": {
-        "navigationBarTitleText": "我的",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/settings/index",
-      "style": {
-        "navigationBarTitleText": "设置",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/mine/resources/index",
-      "style": {
-        "navigationBarTitleText": "资源清单",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/tool/qrcode/index",
-      "style": {
-        "navigationBarTitleText": "二维码",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/tool/text/index",
-      "style": {
-        "navigationBarTitleText": "文本工具",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/tool/codec/index",
-      "style": {
-        "navigationBarTitleText": "编码转换",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#f3f4f9"
-      }
-    },
-    {
-      "path": "pages/tool/parse/index",
-      "style": {
-        "navigationBarTitleText": "视频解析",
+        "navigationBarTitleText": "服务",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
         "backgroundColor": "#f3f4f9"
@@ -126,7 +36,7 @@
       },
       {
         "pagePath": "pages/tools/index",
-        "text": "工具"
+        "text": "服务"
       }
     ]
   }

@@ -1,5 +1,11 @@
 <template>
   <view class="container">
+    <!-- 合规整改（2026-12-22）：工具箱整体下架，待平台审核通过后再恢复 -->
+    <view v-if="TOOLS_OFFLINE" class="offline-state">
+      <text class="offline-title">功能调整中</text>
+      <text class="offline-desc">该页面正在升级，暂时无法访问，敬请期待</text>
+    </view>
+    <block v-else>
     <view class="card hero">
       <text class="hero-title">工具箱</text>
       <text class="hero-sub">全部在本机完成，不采集、不上传，也不用手动登录。</text>
@@ -43,12 +49,17 @@
         </view>
       </view>
     </view>
+    </block>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+
+// 合规整改（2026-12-22）：工具箱整体下架，待平台审核通过后再恢复。
+// 恢复方式：把下面的 true 改为 false，重新打包上传即可。
+const TOOLS_OFFLINE = true;
 
 interface ToolItem {
   key: string;
@@ -129,13 +140,35 @@ function open(tool: ToolItem) {
 }
 
 onShareAppMessage(() => ({
-  title: "工具箱 · 二维码 / 文本 / 编码",
-  path: "/pages/tools/index",
+  title: "盘搜",
+  path: "/pages/index/index",
 }));
-onShareTimeline(() => ({ title: "工具箱 · 二维码 / 文本 / 编码" }));
+onShareTimeline(() => ({ title: "盘搜" }));
 </script>
 
 <style scoped lang="scss">
+/* 合规整改：工具箱临时下架提示态 */
+.offline-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  padding: 40px 32px;
+}
+.offline-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1b1b23;
+  margin-bottom: 16rpx;
+}
+.offline-desc {
+  font-size: 26rpx;
+  color: #8b90a0;
+  text-align: center;
+  line-height: 1.6;
+}
+
 .hero {
   display: flex;
   flex-direction: column;

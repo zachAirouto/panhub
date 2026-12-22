@@ -1,6 +1,6 @@
 // 由 scripts/build-my-resources.mjs 生成，请勿手工编辑。
 // 源清单：data/my-resources.txt（改完重新运行脚本即可）
-// 生成时间：2026-12-21T09:32:15.554Z
+// 生成时间：2026-12-22T03:24:13.758Z
 
 export interface MyResourceItem {
   title: string;
@@ -19,7 +19,6 @@ export const MY_RESOURCES: MyResourceItem[] = [
   { title: "经济学原理漫画全7 册(2)", url: "https://pan.quark.cn/s/68e9998e40a8", platform: "quark", tags: ["其他"] },
   { title: "篮球", url: "https://pan.quark.cn/s/1c9fc8b3caec", platform: "quark", tags: ["其他"] },
   { title: "杂七杂八", url: "https://pan.quark.cn/s/8515f29d5259", platform: "quark", tags: ["其他"] },
-  { title: "音乐", url: "https://pan.quark.cn/s/9874252facde", platform: "quark", tags: ["音乐"] },
   { title: "WordPress外贸独立站建站全流程，从零到上线的完整指南", url: "https://pan.quark.cn/s/ab671aaf4b84", platform: "quark", tags: ["课程教程"] },
   { title: "【电工基础自学入门 全套教程】", url: "https://pan.quark.cn/s/9f96bb1ece39", platform: "quark", tags: ["课程教程"] },
   { title: "WorkBuddy职场提效应用实战（全套50节完整版） 工具+方法+案例 高效工作 轻松进阶", url: "https://pan.quark.cn/s/15ef0b67f608", platform: "quark", tags: ["课程教程"] },
@@ -27,10 +26,7 @@ export const MY_RESOURCES: MyResourceItem[] = [
   { title: "AI绘画虚拟模特图0到精通", url: "https://pan.quark.cn/s/737b1f88b09e", platform: "quark", tags: ["课程教程"] },
   { title: "斑马英语儿歌", url: "https://pan.quark.cn/s/0978326cb601", platform: "quark", tags: ["英语启蒙"] },
   { title: "斑马英语", url: "https://pan.quark.cn/s/725da479be0e", platform: "quark", tags: ["英语启蒙"] },
-  { title: "【AI】短剧漫剧2026资料大全", url: "https://pan.quark.cn/s/7d0d468c391d", platform: "quark", tags: ["课程教程"] },
   { title: "拉勾教育《大厂面试题第一季-阿里篇》", url: "https://pan.quark.cn/s/8a0f22f718a2", platform: "quark", tags: ["课程教程"] },
-  { title: "AI漫剧制作全流程，剧本分镜+AI生成+剪辑发布+模板化量产", url: "https://pan.quark.cn/s/c95b871cf072", platform: "quark", tags: ["课程教程"] },
-  { title: "4，AI漫剧SKILL包", url: "https://pan.quark.cn/s/a923d89b38c8", platform: "quark", tags: ["课程教程"] },
   { title: "2，coze工作流搭建（1节+工作流原码）", url: "https://pan.quark.cn/s/63f63ed51096", platform: "quark", tags: ["课程教程"] },
   { title: "0，新手教程（不知道看哪个，就先看这里面）", url: "https://pan.quark.cn/s/a473940a6c6d", platform: "quark", tags: ["课程教程"] },
   { title: "B01 Wow English 超有趣 真人外教零基础3-10岁", url: "https://pan.quark.cn/s/1f7a701278d8", platform: "quark", tags: ["英语启蒙"] },
@@ -74,7 +70,6 @@ export const MY_RESOURCES: MyResourceItem[] = [
   { title: "Codex跨境电商入门课，用AI提升跨境内容产出效率", url: "https://pan.quark.cn/s/6ac5be9f03a6", platform: "quark", tags: ["课程教程"] },
   { title: "《Numberblocks 数字积木》少儿数学启蒙动画(1-8季) ，高清中英文字幕", url: "https://pan.quark.cn/s/f391f5d2d61d", platform: "quark", tags: ["英语启蒙","数学逻辑","影视"] },
   { title: "抖音图文带货16.0【4月新课】基础+精英课，新增原创实拍、视频混剪、选品实操，各细分赛道实操", url: "https://pan.quark.cn/s/0caeea5b8890", platform: "quark", tags: ["课程教程"] },
-  { title: "AI实战训练营合集（豆包Ai+KiMi应用+Ai音乐）", url: "https://pan.quark.cn/s/c170742e771c", platform: "quark", tags: ["课程教程","音乐","影视"] },
   { title: "英语早教启蒙儿歌动画《小宝贝布姆 Little Baby Bum (全五季) 》", url: "https://pan.quark.cn/s/7d4b2c50abba", platform: "quark", tags: ["英语启蒙"] },
   { title: "1已经按阶段分类的bbc英文动画", url: "https://pan.quark.cn/s/f31272ad9148", platform: "quark", tags: ["英语启蒙"] },
   { title: "01 - SSS儿歌视频", url: "https://pan.quark.cn/s/31ca3b5c27d3", platform: "quark", tags: ["英语启蒙"] },

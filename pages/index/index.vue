@@ -197,6 +197,7 @@
         <p>试试其他关键词，或检查设置中的搜索来源是否已启用</p>
       </div>
       <!-- 时刻②：无搜索结果时，价值型软引导（求资源） -->
+      <ResourceRequest :keyword="kw" />
       <FollowNudge class="empty-nudge" variant="empty" />
     </section>
 

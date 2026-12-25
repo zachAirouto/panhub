@@ -123,6 +123,7 @@ export default defineNuxtConfig({
     "/api/**": { cors: true },
     // 热搜接口不缓存，否则 POST 写入后 GET 仍返回旧数据
     "/api/hot-searches": { swr: false, cache: false, cors: true },
+    "/api/resource-request": { swr: false, cache: false, cors: true },
     // 豆瓣热搜不做 SWR（服务端已有 cache 逻辑）
     "/api/douban-hot": { swr: false, cache: false, cors: true },
     // 密码门接口不缓存，确保 POST body 正常处理

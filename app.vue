@@ -19,6 +19,7 @@
           <NuxtLink to="/channels/">精选频道</NuxtLink>
           <NuxtLink to="/guide/">使用指南</NuxtLink>
           <a href="/tvbox/">TvBox 电视</a>
+          <NuxtLink to="/request/">求资源</NuxtLink>
         </div>
         <div class="nav-actions">
           <!-- GitHub 链接 -->
